@@ -67,6 +67,29 @@ button:disabled{opacity:.5;cursor:default}
 .incrow>span{min-width:0;overflow-wrap:anywhere}
 .incrow small{display:block;color:var(--muted);font-size:13px}
 .incrow button{padding:4px 10px;font-size:14px;white-space:nowrap}
+.muted{color:var(--muted);font-size:14px;margin:0 0 10px}
+.dpsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 12px}
+@media(min-width:760px){
+  .dpsum{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.dpsum span{display:block;color:var(--muted);font-size:14px}.dpsum b{display:block;font-size:20px;overflow-wrap:anywhere}
+#dpCard>*+*{margin-top:12px}#dpCard>h2{margin-bottom:0}
+#dpCard input[type=search]{width:100%}
+.rec{border-top:1px solid var(--line);padding:12px 2px;display:grid;gap:8px}
+.rec h3{margin:0;font-size:16px;overflow-wrap:anywhere}
+.rec .top2{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rec small{color:var(--muted);font-size:13px}.rec .note{overflow-wrap:anywhere}
+.rec .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px}.rec .nums b{display:block;font-size:16px;overflow-wrap:anywhere}
+.badge{display:inline-block;border-radius:12px;padding:2px 10px;font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.badge.unpaid{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.badge.partial{background:var(--card);color:var(--fg)}
+.badge.done{color:var(--ok);border-color:var(--ok)}
+.tag{font-size:12px;color:var(--muted);margin-inline-start:6px}
+.hist{display:grid;gap:4px;font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px}
+.hist .hl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);width:min(440px,calc(100% - 24px));padding:16px;max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 10px}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 16px;color:var(--muted);font-size:13px;padding-top:4px}
 .foot a{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none}
 .foot a:hover,.foot a:focus-visible{text-decoration:underline}
@@ -139,6 +162,18 @@ body{margin:0}
       </section>
     </div>
   </div>
+  <section class="card" id="dpCard">
+    <h2 data-t="Debts & Receivables"></h2>
+    <p class="muted" data-t="These records do not change your income or expense totals."></p>
+    <div class="dpsum" id="dpSum"></div>
+    <div class="row"><button type="button" class="primary" id="addRecv" data-t="Add receivable" disabled></button><button type="button" class="primary" id="addDebt" data-t="Add debt" disabled></button></div>
+    <div class="chips" id="dpType" role="group"></div>
+    <div class="chips" id="dpStatus" role="group"></div>
+    <input id="dpSearch" type="search" maxlength="60" autocomplete="off" data-tp="Search by name">
+    <p class="msg" id="dpMsg" role="status"></p>
+    <div id="dpList"></div>
+  </section>
+  <dialog id="dpDlg"></dialog>
   <footer class="foot">
     <span>Developed by Salim Rana</span>
     <a href="https://wa.me/8801300121874" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.5A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 9.5c.3 2.2 2.3 4.4 5 5.2l1.2-1.4-1.9-.9-.7.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.7-.9-1.9z" fill="currentColor" stroke="none"/></svg><span data-t="Contact Developer"></span></a>
@@ -223,14 +258,76 @@ const BN={
  "{a} left of {b}": "{b} এর মধ্যে {a} বাকি",
  "{a} over your {b} budget": "{b} বাজেটের চেয়ে {a} বেশি",
  "Added income {a}.": "আয় {a} যোগ হয়েছে।",
- "Income deleted.": "আয় মুছে ফেলা হয়েছে।"
+ "Income deleted.": "আয় মুছে ফেলা হয়েছে।",
+ "Debts & Receivables": "দেনা-পাওনা",
+ "These records do not change your income or expense totals.": "এই রেকর্ড আপনার আয় ও খরচের হিসাবে যুক্ত হয় না।",
+ "Add receivable": "পাওনা যোগ করুন",
+ "Add debt": "দেনা যোগ করুন",
+ "New receivable": "নতুন পাওনা",
+ "New debt": "নতুন দেনা",
+ "Person's name": "ব্যক্তির নাম",
+ "Original amount ({c})": "মূল পরিমাণ ({c})",
+ "Date of lending": "ধার দেওয়ার তারিখ",
+ "Date of borrowing": "ধার নেওয়ার তারিখ",
+ "Save": "সংরক্ষণ",
+ "Total Receivable": "মোট পাওনা",
+ "Total Debt": "মোট দেনা",
+ "Total Received": "মোট আদায়",
+ "Total Repaid": "মোট পরিশোধ",
+ "Remaining Receivable": "বাকি পাওনা",
+ "Remaining Debt": "বাকি দেনা",
+ "All": "সব",
+ "Receivables": "পাওনা",
+ "Debts": "দেনা",
+ "Receivable": "পাওনা",
+ "Debt": "দেনা",
+ "Pending": "অপেক্ষমাণ",
+ "Partially paid": "আংশিক",
+ "Completed": "সম্পন্ন",
+ "Search by name": "নাম দিয়ে খুঁজুন",
+ "No records found.": "কোনো রেকর্ড পাওয়া যায়নি।",
+ "Unpaid": "অপেক্ষমাণ",
+ "Partially Received": "আংশিক আদায়",
+ "Fully Received": "সম্পূর্ণ আদায়",
+ "Unpaid debt": "অপরিশোধিত",
+ "Partially Paid": "আংশিক পরিশোধিত",
+ "Fully Paid": "সম্পূর্ণ পরিশোধিত",
+ "Receive Payment": "টাকা পেয়েছি",
+ "Make Repayment": "টাকা পরিশোধ করেছি",
+ "Original": "মূল",
+ "Received so far": "এ পর্যন্ত আদায়",
+ "Repaid so far": "এ পর্যন্ত পরিশোধ",
+ "Remaining": "বাকি",
+ "Remaining: {r}": "বাকি: {r}",
+ "Payment history": "পেমেন্টের ইতিহাস",
+ "Hide history": "ইতিহাস লুকান",
+ "No payments yet.": "এখনো কোনো পেমেন্ট নেই।",
+ "Balance after": "পরে বাকি",
+ "Payment amount ({c})": "পরিশোধের পরিমাণ ({c})",
+ "Payment date": "পরিশোধের তারিখ",
+ "Confirm": "নিশ্চিত করুন",
+ "Yes, record": "হ্যাঁ, সংরক্ষণ করুন",
+ "Back": "ফিরে যান",
+ "Record {a} received from {p}?": "{p} এর কাছ থেকে {a} পাওয়া রেকর্ড করবেন?",
+ "Record {a} repaid to {p}?": "{p} কে {a} পরিশোধ রেকর্ড করবেন?",
+ "Remaining after this: {r}": "এর পরে বাকি থাকবে: {r}",
+ "Enter the person's name.": "ব্যক্তির নাম লিখুন।",
+ "Receivable added.": "পাওনা যোগ হয়েছে।",
+ "Debt added.": "দেনা যোগ হয়েছে।",
+ "Payment recorded.": "পেমেন্ট সংরক্ষিত হয়েছে।",
+ "Amount is more than the remaining balance ({r}).": "পরিমাণ বাকি টাকার ({r}) চেয়ে বেশি।",
+ "This record is already fully settled.": "এই রেকর্ড ইতিমধ্যে সম্পূর্ণ নিষ্পত্তি হয়েছে।",
+ "{d} debt and receivable records restored.": "{d}টি দেনা-পাওনার রেকর্ড পুনরুদ্ধার হয়েছে।"
 };
-const t=(k,v)=>{ let x=lang==="bn"&&BN[k]!==undefined?BN[k]:k; return v?x.replace(/\{(\w+)\}/g,(_,n)=>typeof v[n]==="number"?v[n].toLocaleString(lang==="bn"?"bn-BD":"en-GB"):v[n]):x; };
+const EN={"Unpaid debt":"Unpaid"};   // keys that need different English wording
+const t=(k,v)=>{ let x=lang==="bn"?(BN[k]!==undefined?BN[k]:k):(EN[k]!==undefined?EN[k]:k); return v?x.replace(/\{(\w+)\}/g,(_,n)=>typeof v[n]==="number"?v[n].toLocaleString(lang==="bn"?"bn-BD":"en-GB"):v[n]):x; };
 const loc=()=>lang==="bn"?"bn-BD":"en-GB";
 const pad = n => String(n).padStart(2,"0");
 const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const today = () => ymd(new Date());
 let months = {};                       // "2026-11" -> {id: expense or null}
+let debts = {};                        // id -> {type, person, paisa, date, note, at, payments:{pid:{paisa,date,note,at}}}
+let dpUi = {type:"all", open:new Set(), busy:false};
 let income = {};                       // "2026-11" -> {id: {paisa, note, date, at} or null}
 let statusKey = "Loading your expenses…", incArmed = null;
 let settings = {currency:"৳", budget:0};
@@ -304,8 +401,120 @@ function render(){
     };
     return row;
   }) : [el("p","empty",t("No income in {m}.",{m:name}))]));
+  renderDp();
 }
 const T0 = () => today();
+// ---------- debts and receivables (kept apart from income and expenses) ----------
+const dpPaid = r => Object.values(r.payments||{}).reduce((n,p)=>n+(p && Number.isFinite(p.paisa) ? p.paisa : 0),0);
+const dpStatus = r => r.paid<=0 ? "unpaid" : r.paid>=r.paisa ? "done" : "partial";
+const dpRecords = () => Object.entries(debts).filter(([,r])=>r && (r.type==="receivable"||r.type==="debt") && Number.isFinite(r.paisa) && r.paisa>0 && typeof r.person==="string")
+  .map(([id,r])=>({...r,id,paid:dpPaid(r)}));
+const dpLabel = r => ({unpaid:r.type==="receivable"?"Unpaid":"Unpaid debt", partial:r.type==="receivable"?"Partially Received":"Partially Paid", done:r.type==="receivable"?"Fully Received":"Fully Paid"})[dpStatus(r)];
+function renderDp(){
+  const all = dpRecords(), sum = (a,f)=>a.reduce((n,r)=>n+f(r),0);
+  const rc = all.filter(r=>r.type==="receivable"), db = all.filter(r=>r.type==="debt");
+const cells = [
+    ["Total Debt", sum(db, r => Math.max(0, r.paisa - r.paid))],
+    ["Total Receivable", sum(rc, r => Math.max(0, r.paisa - r.paid))]
+  ];
+  $("dpSum").replaceChildren(...cells.map(([k,v])=>{ const d=el("div"); d.append(el("span",null,t(k)), el("b",null,money(v))); return d; }));
+  const chip = (box,list,key) => $(box).replaceChildren(...list.map(([v,label])=>{ const b=el("button",null,t(label)); b.type="button"; b.setAttribute("aria-pressed",dpUi[key]===v); b.onclick=()=>{dpUi[key]=v;renderDp();}; return b; }));
+ chip("dpType",[["receivable","Receivable"],["debt","Debt"]],"type");
+  const q = $("dpSearch").value.trim().toLowerCase();
+  const list = all.filter(r=>(dpUi.type==="all"||r.type===dpUi.type) && (!q||r.person.toLowerCase().includes(q)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  $("dpList").replaceChildren(...(list.length ? list.map(dpCard) : [el("p","empty",t("No records found."))]));
+}
+function dpCard(r){
+  const rem = Math.max(0,r.paisa-r.paid), st = dpStatus(r), rv = r.type==="receivable", box = el("div","rec"), top = el("div","top2"), left = el("div");
+  const h = el("h3",null,r.person); h.append(el("span","tag",t(rv?"Receivable":"Debt")));
+  left.append(h, el("small",null,new Date(r.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})));
+  top.append(left, el("span","badge "+st,t(dpLabel(r))));
+  const nums = el("div","nums");
+  [["Original",r.paisa],[rv?"Received so far":"Repaid so far",r.paid],["Remaining",rem]].forEach(([k,v])=>{ const d=el("div"); d.append(el("small",null,t(k)), el("b",null,money(v))); nums.append(d); });
+  box.append(top); if (r.note) box.append(el("div","note",r.note)); box.append(nums);
+  const row = el("div","row");
+  if (rem>0){ const b=el("button","primary",t(rv?"Receive Payment":"Make Repayment")); b.type="button"; b.onclick=()=>dpPayDialog(r.id); row.append(b); }
+  const hb = el("button",null,t(dpUi.open.has(r.id)?"Hide history":"Payment history")); hb.type="button";
+  hb.onclick=()=>{ dpUi.open.has(r.id)?dpUi.open.delete(r.id):dpUi.open.add(r.id); renderDp(); };
+  row.append(hb); box.append(row);
+  if (dpUi.open.has(r.id)){
+    const hist = el("div","hist");
+    const pays = Object.entries(r.payments||{}).filter(([,p])=>p && Number.isFinite(p.paisa)).map(([id,p])=>({...p,id})).sort((a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0));
+    if (!pays.length) hist.append(el("span",null,t("No payments yet.")));
+    let left2 = r.paisa;
+    pays.forEach(p=>{ left2 -= p.paisa; const l=el("div","hl"), a=el("span",null,new Date(p.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})+" · "+money(p.paisa)+(p.note?" · "+p.note:""));
+      l.append(a, el("span",null,t("Balance after")+": "+money(Math.max(0,left2)))); hist.append(l); });
+    box.append(hist);
+  }
+  return box;
+}
+function dpDialog(build){ const d=$("dpDlg"); d.replaceChildren(); build(d); if(!d.open) d.showModal(); }
+function dpAddDialog(type){
+  const rv = type==="receivable";
+  dpDialog(d=>{
+    const f=el("form"); f.noValidate=true;
+    const field=(lab,input)=>{ const w=el("div"), l=el("label",null,lab); l.htmlFor=input.id; w.append(l,input); return w; };
+    const name=el("input"); name.id="dpName"; name.maxLength=60; name.autocomplete="off";
+    const amt=el("input"); amt.id="dpAmount"; amt.inputMode="decimal"; amt.autocomplete="off"; amt.placeholder="0";
+    const date=el("input"); date.id="dpDate"; date.type="date"; date.value=today();
+    const note=el("input"); note.id="dpNote"; note.maxLength=80;
+    const err=el("p","msg bad"), save=el("button","primary",t("Save")), cancel=el("button",null,t("Cancel")), row=el("div","row");
+    save.type="submit"; cancel.type="button"; cancel.onclick=()=>d.close(); row.append(save,cancel);
+    f.append(el("h2",null,t(rv?"New receivable":"New debt")), field(t("Person's name"),name), field(t("Original amount ({c})",{c:settings.currency}),amt), field(t(rv?"Date of lending":"Date of borrowing"),date), field(t("Note (optional)"),note), err, row);
+    f.onsubmit=async ev=>{
+      ev.preventDefault(); if(dpUi.busy) return;
+      const person=name.value.trim(), paisa=parseAmount(amt.value);
+      if(!person) return err.textContent=t("Enter the person's name.");
+      if(!(paisa>0)) return err.textContent=t("Enter an amount above 0, such as 120 or 45.50.");
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return err.textContent=t("Choose a date.");
+      dpUi.busy=true; save.disabled=true;
+      try { await store.addDebt(Date.now().toString(36)+Math.random().toString(36).slice(2,7),{type,person,paisa,date:date.value,note:note.value.trim(),at:Date.now(),payments:{}}); d.close(); say(t(rv?"Receivable added.":"Debt added."),false,"dpMsg"); }
+      catch(e){ err.textContent=failText(); save.disabled=false; } finally { dpUi.busy=false; }
+    };
+    d.append(f);
+  });
+}
+function dpPayDialog(id){
+  const r0 = dpRecords().find(r=>r.id===id); if(!r0) return;
+  const rv = r0.type==="receivable", pid = Date.now().toString(36)+Math.random().toString(36).slice(2,7);   // fixed for this dialog: a repeated click can never add a second payment
+  dpDialog(d=>{
+    const form=el("form"); form.noValidate=true;
+    const amt=el("input"); amt.id="payAmount"; amt.inputMode="decimal"; amt.autocomplete="off"; amt.placeholder="0";
+    const date=el("input"); date.id="payDate"; date.type="date"; date.value=today();
+    const note=el("input"); note.id="payNote"; note.maxLength=80;
+    const field=(lab,input)=>{ const w=el("div"), l=el("label",null,lab); l.htmlFor=input.id; w.append(l,input); return w; };
+    const err=el("p","msg bad"), ok=el("button","primary",t("Confirm")), cancel=el("button",null,t("Cancel")), row=el("div","row");
+    ok.type="submit"; cancel.type="button"; cancel.onclick=()=>d.close(); row.append(ok,cancel);
+    const cur=()=>dpRecords().find(r=>r.id===id)||r0, remNow=()=>Math.max(0,cur().paisa-cur().paid);
+    form.append(el("h2",null,cur().person+" · "+t(rv?"Receive Payment":"Make Repayment")), el("p","muted",t("Remaining: {r}",{r:money(remNow())})), field(t("Payment amount ({c})",{c:settings.currency}),amt), field(t("Payment date"),date), field(t("Note (optional)"),note), err, row);
+    form.onsubmit=ev=>{
+      ev.preventDefault();
+      const paisa=parseAmount(amt.value), rem=remNow();
+      if(rem<=0) return err.textContent=t("This record is already fully settled.");
+      if(!(paisa>0)) return err.textContent=t("Enter an amount above 0, such as 120 or 45.50.");
+      if(paisa>rem) return err.textContent=t("Amount is more than the remaining balance ({r}).",{r:money(rem)});
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return err.textContent=t("Choose a date.");
+      review(paisa,date.value,note.value.trim());
+    };
+    function review(paisa,dt,nt){
+      const yes=el("button","primary",t("Yes, record")), back=el("button",null,t("Back")), rw=el("div","row"), e2=el("p","msg bad");
+      yes.type="button"; back.type="button"; rw.append(yes,back);
+      d.replaceChildren(el("h2",null,t(rv?"Record {a} received from {p}?":"Record {a} repaid to {p}?",{a:money(paisa),p:cur().person})), el("p","muted",t("Remaining after this: {r}",{r:money(Math.max(0,remNow()-paisa))})), e2, rw);
+      back.onclick=()=>{ d.replaceChildren(form); };
+      yes.onclick=async()=>{
+        if(dpUi.busy) return; dpUi.busy=true; yes.disabled=back.disabled=true;
+        try { const res=await store.addPayment(id,pid,{paisa,date:dt,note:nt,at:Date.now()}); d.close(); say(t("Payment recorded."),false,"dpMsg"); dpUi.open.add(id); renderDp(); }
+        catch(e){ e2.textContent = e.remaining!==undefined ? t("Amount is more than the remaining balance ({r}).",{r:money(e.remaining)}) : failText(); yes.disabled=back.disabled=false; }
+        finally { dpUi.busy=false; }
+      };
+    }
+    d.append(form);
+  });
+}
+$("addRecv").onclick=()=>dpAddDialog("receivable");
+$("addDebt").onclick=()=>dpAddDialog("debt");
+$("dpSearch").oninput=renderDp;
 function labels(){
   $("formTitle").textContent = t(editing?"Edit expense":"Add expense");
   $("save").textContent = t(editing?"Save changes":"Add expense");
@@ -326,7 +535,8 @@ function applyStatic(){
 $("langBtn").onclick=()=>{
   lang = lang==="bn" ? "en" : "bn";
   try{ localStorage.setItem(LANG_KEY,lang); }catch(e){}
-  ["msg","setMsg","incMsg"].forEach(id=>say("",false,id));
+  ["msg","setMsg","incMsg","dpMsg"].forEach(id=>say("",false,id));
+  $("dpDlg").close(); $("dpDlg").replaceChildren();
   applyStatic();
 };
 
@@ -399,7 +609,7 @@ $("export").onclick=async()=>{
 };
 
 function fillSettings(){ $("currency").value=settings.currency; $("budget").value=settings.budget?settings.budget/100:""; }
-function begin(){ ready=true; $("incSave").disabled=false; $("save").disabled=$("saveSet").disabled=false; render(); }
+function begin(){ ready=true; $("incSave").disabled=$("addRecv").disabled=$("addDebt").disabled=false; $("save").disabled=$("saveSet").disabled=false; render(); }
 function applySettings(s){
   const next={currency:String(s.currency||"৳").slice(0,4),budget:Number(s.budget)||0};
   const changed=next.currency!==settings.currency||next.budget!==settings.budget;
@@ -408,14 +618,22 @@ function applySettings(s){
 
 function deviceStore(){
   const KEY="daily-khata";
-  const read=()=>{ const s=JSON.parse(localStorage.getItem(KEY)||"{}"); months=s.months||{}; income=s.income||{}; if(s.settings) applySettings(s.settings); };
-  const write=(m,s,inc=income)=>localStorage.setItem(KEY,JSON.stringify({months:m,settings:s,income:inc}));
+  const read=()=>{ const s=JSON.parse(localStorage.getItem(KEY)||"{}"); months=s.months||{}; income=s.income||{}; debts=s.debts||{}; if(s.settings) applySettings(s.settings); };
+  const write=(m,s,inc=income,d=debts)=>localStorage.setItem(KEY,JSON.stringify({months:m,settings:s,income:inc,debts:d}));
   store={
     async put(month,id,item){ read(); const next={...months,[month]:{...months[month],[id]:item}}; write(next,settings); months=next; render(); },
     async putIncome(month,id,item){ read(); const next={...income,[month]:{...income[month],[id]:item}}; write(months,settings,next); income=next; render(); },
+    async addDebt(id,rec){ read(); if(debts[id]) return; const next={...debts,[id]:rec}; write(months,settings,income,next); debts=next; render(); },
+    // Re-reads the saved data first, so the balance check uses the latest figures and a payment id can only be stored once.
+    async addPayment(id,pid,p){
+      read(); const r=debts[id]; if(!r) throw new Error("missing");
+      if(r.payments && r.payments[pid]) return "duplicate";
+      const rem=r.paisa-dpPaid(r); if(!(p.paisa>0) || p.paisa>rem){ const e=new Error("exceeds"); e.remaining=Math.max(0,rem); throw e; }
+      const next={...debts,[id]:{...r,payments:{...r.payments,[pid]:p}}}; write(months,settings,income,next); debts=next; render(); return "ok";
+    },
     async settings(s){ read(); write(months,s); },
     async merge(data){
-      read(); const next={...months}, nextInc={...income}; let n=0, ni=0;
+      read(); const next={...months}, nextInc={...income}, nextDebts={...debts}; let n=0, ni=0, nd=0;
       for (const [m,items] of Object.entries(data.income||{})){
         if(!/^\d{4}-\d{2}$/.test(m)) continue;
         for (const [id,e] of Object.entries(items||{})){
@@ -423,6 +641,18 @@ function deviceStore(){
           if(nextInc[m]?.[id]!==undefined) continue;
           nextInc[m]={...nextInc[m],[id]:{paisa:e.paisa,note:String(e.note||"").slice(0,80),date:e.date,at:Number(e.at)||0}}; ni++;
         }
+      }
+      for (const [id,e] of Object.entries(data.debts||{})){
+        if(!e || !(e.type==="receivable"||e.type==="debt") || typeof e.person!=="string" || !e.person.trim() || !Number.isInteger(e.paisa) || e.paisa<=0 || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+        const cur=nextDebts[id], pays={...(cur?cur.payments:{})};
+        let total=Object.values(pays).reduce((a,p)=>a+(p&&Number.isFinite(p.paisa)?p.paisa:0),0), added=0;
+        for (const [pid,p] of Object.entries(e.payments||{})){
+          if(pays[pid]!==undefined || !p || !Number.isInteger(p.paisa) || p.paisa<=0 || !/^\d{4}-\d{2}-\d{2}$/.test(p.date)) continue;
+          const base=cur?cur.paisa:e.paisa; if(total+p.paisa>base) continue;
+          pays[pid]={paisa:p.paisa,date:p.date,note:String(p.note||"").slice(0,80),at:Number(p.at)||0}; total+=p.paisa; added++;
+        }
+        if(!cur){ nextDebts[id]={type:e.type,person:e.person.trim().slice(0,60),paisa:e.paisa,date:e.date,note:String(e.note||"").slice(0,80),at:Number(e.at)||0,payments:pays}; nd++; }
+        else if(added){ nextDebts[id]={...cur,payments:pays}; }
       }
       for (const [m,items] of Object.entries(data.months)){
         if(!/^\d{4}-\d{2}$/.test(m)) continue;
@@ -434,7 +664,7 @@ function deviceStore(){
       }
       const s=data.settings && !localStorage.getItem(KEY) ? data.settings : null;
       if(s) applySettings(s);
-      write(next,settings,nextInc); months=next; income=nextInc; render(); return [n,ni];
+      write(next,settings,nextInc,nextDebts); months=next; income=nextInc; debts=nextDebts; render(); return [n,ni,nd];
     }
   };
   try { read(); }
@@ -449,15 +679,16 @@ function saveFile(filename,data,type){
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 dl={async save({filename,data}){ saveFile(filename,data,"text/csv;charset=utf-8"); }};
-$("backup").onclick=()=>saveFile("daily-khata-backup-"+today()+".json",JSON.stringify({months,settings,income}),"application/json");
+$("backup").onclick=()=>saveFile("daily-khata-backup-"+today()+".json",JSON.stringify({months,settings,income,debts}),"application/json");
 $("restore").onclick=()=>$("file").click();
 $("file").onchange=async()=>{
   const f=$("file").files[0]; $("file").value=""; if(!f) return;
   let data;
   try { data=JSON.parse(await f.text()); if(!data || typeof data.months!=="object" || !data.months) throw 0; }
   catch(e){ return say(t("That file is not a Daily Khata backup."),true,"setMsg"); }
-  try { const [n,i]=await store.merge(data); fillSettings();
-    say(i ? (n ? t("Restored {n} expenses and {i} income entries.",{n:n,i:i}) : t("Restored {i} income entries.",{i:i})) : t(n===1?"Restored {n} expense.":"Restored {n} expenses.",{n:n}),false,"setMsg"); }
+  try { const [n,i,d]=await store.merge(data); fillSettings();
+    say(i ? (n ? t("Restored {n} expenses and {i} income entries.",{n:n,i:i}) : t("Restored {i} income entries.",{i:i})) : t(n===1?"Restored {n} expense.":"Restored {n} expenses.",{n:n}),false,"setMsg");
+    if (d) $("setMsg").textContent += " " + t("{d} debt and receivable records restored.",{d:d}); }
   catch(e){ say(failText(e),true,"setMsg"); }
 };
 let prompt_=null;
