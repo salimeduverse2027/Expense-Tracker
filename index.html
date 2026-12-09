@@ -69,9 +69,7 @@ button:disabled{opacity:.5;cursor:default}
 .incrow button{padding:4px 10px;font-size:14px;white-space:nowrap}
 .muted{color:var(--muted);font-size:14px;margin:0 0 10px}
 .dpsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 12px}
-@media(min-width:760px){
-  .dpsum{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+@media(min-width:760px){.dpsum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .dpsum span{display:block;color:var(--muted);font-size:14px}.dpsum b{display:block;font-size:20px;overflow-wrap:anywhere}
 #dpCard>*+*{margin-top:12px}#dpCard>h2{margin-bottom:0}
 #dpCard input[type=search]{width:100%}
@@ -327,7 +325,7 @@ const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const today = () => ymd(new Date());
 let months = {};                       // "2026-11" -> {id: expense or null}
 let debts = {};                        // id -> {type, person, paisa, date, note, at, payments:{pid:{paisa,date,note,at}}}
-let dpUi = {type:"all", open:new Set(), busy:false};
+let dpUi = {type:"all", status:"all", open:new Set(), busy:false};
 let income = {};                       // "2026-11" -> {id: {paisa, note, date, at} or null}
 let statusKey = "Loading your expenses…", incArmed = null;
 let settings = {currency:"৳", budget:0};
@@ -413,15 +411,14 @@ const dpLabel = r => ({unpaid:r.type==="receivable"?"Unpaid":"Unpaid debt", part
 function renderDp(){
   const all = dpRecords(), sum = (a,f)=>a.reduce((n,r)=>n+f(r),0);
   const rc = all.filter(r=>r.type==="receivable"), db = all.filter(r=>r.type==="debt");
-const cells = [
-    ["Total Debt", sum(db, r => Math.max(0, r.paisa - r.paid))],
-    ["Total Receivable", sum(rc, r => Math.max(0, r.paisa - r.paid))]
-  ];
+  const cells = [["Total Receivable",sum(rc,r=>r.paisa)],["Total Debt",sum(db,r=>r.paisa)],["Total Received",sum(rc,r=>r.paid)],["Total Repaid",sum(db,r=>r.paid)],
+    ["Remaining Receivable",sum(rc,r=>Math.max(0,r.paisa-r.paid))],["Remaining Debt",sum(db,r=>Math.max(0,r.paisa-r.paid))]];
   $("dpSum").replaceChildren(...cells.map(([k,v])=>{ const d=el("div"); d.append(el("span",null,t(k)), el("b",null,money(v))); return d; }));
   const chip = (box,list,key) => $(box).replaceChildren(...list.map(([v,label])=>{ const b=el("button",null,t(label)); b.type="button"; b.setAttribute("aria-pressed",dpUi[key]===v); b.onclick=()=>{dpUi[key]=v;renderDp();}; return b; }));
- chip("dpType",[["receivable","Receivable"],["debt","Debt"]],"type");
+  chip("dpType",[["all","All"],["receivable","Receivables"],["debt","Debts"]],"type");
+  chip("dpStatus",[["all","All"],["unpaid","Pending"],["partial","Partially paid"],["done","Completed"]],"status");
   const q = $("dpSearch").value.trim().toLowerCase();
-  const list = all.filter(r=>(dpUi.type==="all"||r.type===dpUi.type) && (!q||r.person.toLowerCase().includes(q)))
+  const list = all.filter(r=>(dpUi.type==="all"||r.type===dpUi.type) && (dpUi.status==="all"||dpStatus(r)===dpUi.status) && (!q||r.person.toLowerCase().includes(q)))
     .sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
   $("dpList").replaceChildren(...(list.length ? list.map(dpCard) : [el("p","empty",t("No records found."))]));
 }
