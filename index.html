@@ -7,12 +7,9 @@
 <meta name="theme-color" content="#b0202e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: one phone-first ledger column; two columns on wide screens (entry left, records right). Red nods to the cloth-bound hal khata. */
-:root{--bg:#f3f5f4;--card:#ffffff;--fg:#17211e;--muted:#5b6a65;--line:#d8dfdc;--accent:#b0202e;--on-accent:#ffffff;--soft:#f8e6e7;--ok:#1d7a52;--font:system-ui,"Noto Sans Bengali","Nirmala UI",sans-serif}
+:root{--bg:#f3f5f4;--card:#ffffff;--fg:#17211e;--muted:#5b6a65;--line:#d8dfdc;--accent:#b0202e;--on-accent:#ffffff;--soft:#f8e6e7;--ok:#1d7a52;--font:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN","Siyam Rupali",Vrinda,Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101514;--card:#19201e;--fg:#e8eeec;--muted:#98a8a2;--line:#2d3835;--accent:#ee6a73;--on-accent:#1b0a0c;--soft:#36191d;--ok:#59c493;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101514;--card:#19201e;--fg:#e8eeec;--muted:#98a8a2;--line:#2d3835;--accent:#ee6a73;--on-accent:#1b0a0c;--soft:#36191d;--ok:#59c493;color-scheme:dark}
 *{box-sizing:border-box}
@@ -50,6 +47,19 @@ button:disabled{opacity:.5;cursor:default}
 .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent)}
 .cat{display:grid;gap:4px;margin-top:10px}
+button.cat{width:100%;text-align:left;font:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;margin-inline:-8px;width:calc(100% + 16px)}
+button.cat:hover{background:var(--soft)}
+button.cat[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}
+.fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px;background:var(--soft);border-radius:8px;padding:6px 10px}
+.fbar span{min-width:0;overflow-wrap:anywhere}
+.fbar button{padding:3px 10px;font-size:14px}
+.catadd{display:grid;gap:8px;margin-top:2px}
+.catadd .row input{flex:1;min-width:0}
+.chips .addcat{border-style:dashed}
+.install{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:14px}
+.install p{margin:0;flex:1 1 220px;min-width:0}
+.install .row{flex:none}
+.install button{padding:6px 14px}
 .line{display:flex;justify-content:space-between;gap:12px}
 .day{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);border-bottom:2px solid var(--accent);padding-bottom:3px;margin-top:16px}
 .entry{display:flex;width:100%;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:9px 2px}
@@ -69,8 +79,8 @@ button:disabled{opacity:.5;cursor:default}
 .incrow button{padding:4px 10px;font-size:14px;white-space:nowrap}
 .muted{color:var(--muted);font-size:14px;margin:0 0 10px}
 .dpsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 12px}
-@media(min-width:760px){.dpsum{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.dpsum span{display:block;color:var(--muted);font-size:14px}.dpsum b{display:block;font-size:20px;overflow-wrap:anywhere}
+.dpsum>div{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.dpsum span{display:block;color:var(--muted);font-size:14px}.dpsum b{display:block;font-size:22px;overflow-wrap:anywhere}
 #dpCard>*+*{margin-top:12px}#dpCard>h2{margin-bottom:0}
 #dpCard input[type=search]{width:100%}
 .rec{border-top:1px solid var(--line);padding:12px 2px;display:grid;gap:8px}
@@ -100,6 +110,7 @@ body{margin:0}
 <body>
 
 <main class="wrap">
+  <aside class="install" id="installBar" role="region" data-ta="Install app" hidden><p id="installText"></p><div class="row"><button type="button" class="primary" id="installGo" hidden></button><button type="button" id="installNo"></button></div></aside>
   <header class="top"><div><h1>Daily Khata</h1><p class="status" id="status" role="status"></p></div><button type="button" class="lang" id="langBtn" lang="bn">বাংলা</button></header>
   <section class="card today">
     <div class="totals">
@@ -116,6 +127,10 @@ body{margin:0}
         <form id="form" novalidate>
           <div><label for="amount" id="amountLabel"></label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0"></div>
           <div class="chips" id="chips" role="group" data-ta="Category"></div>
+          <div class="catadd" id="catAdd" hidden>
+            <div class="row"><input id="catName" maxlength="24" autocomplete="off" data-tp="New category name" data-ta="New category name"><button type="button" class="primary" id="catSave" data-t="Add category"></button><button type="button" id="catCancel" data-t="Cancel"></button></div>
+            <p class="msg" id="catMsg" role="status"></p>
+          </div>
           <div class="pair">
             <div><label for="date" data-t="Date"></label><input id="date" type="date"></div>
             <div><label for="note" data-t="Note (optional)"></label><input id="note" maxlength="80" data-tp="e.g. lunch"></div>
@@ -143,7 +158,7 @@ body{margin:0}
         <div class="month"><button id="prev" data-ta="Previous month">‹</button><strong id="monthName"></strong><button id="next" data-ta="Next month">›</button></div>
         <div id="cats"></div>
       </section>
-      <section class="card"><h2 data-t="Expenses"></h2><div id="list"><p class="empty" data-t="Loading…"></p></div></section>
+      <section class="card"><h2 data-t="Expenses"></h2><div class="fbar" id="fbar" hidden><span id="fbarText"></span><button type="button" id="fbarClear" data-t="Show all"></button></div><div id="list"><p class="empty" data-t="Loading…"></p></div></section>
       <section class="card"><h2 data-t="Income"></h2><div id="incList"><p class="empty" data-t="Loading…"></p></div></section>
       <section class="card">
         <h2 data-t="Settings"></h2>
@@ -315,7 +330,23 @@ const BN={
  "Payment recorded.": "পেমেন্ট সংরক্ষিত হয়েছে।",
  "Amount is more than the remaining balance ({r}).": "পরিমাণ বাকি টাকার ({r}) চেয়ে বেশি।",
  "This record is already fully settled.": "এই রেকর্ড ইতিমধ্যে সম্পূর্ণ নিষ্পত্তি হয়েছে।",
- "{d} debt and receivable records restored.": "{d}টি দেনা-পাওনার রেকর্ড পুনরুদ্ধার হয়েছে।"
+ "{d} debt and receivable records restored.": "{d}টি দেনা-পাওনার রেকর্ড পুনরুদ্ধার হয়েছে।",
+ "+ Add category": "+ ক্যাটেগরি যোগ",
+ "Add category": "ক্যাটেগরি যোগ করুন",
+ "New category name": "নতুন ক্যাটেগরির নাম",
+ "Enter a category name.": "ক্যাটেগরির নাম লিখুন।",
+ "That category already exists.": "এই ক্যাটেগরি আগে থেকেই আছে।",
+ "Category added: {c}.": "ক্যাটেগরি যোগ হয়েছে: {c}।",
+ "All Categories": "সব ক্যাটেগরি",
+ "Showing: {c} · {a}": "দেখানো হচ্ছে: {c} · {a}",
+ "Show all": "সব দেখান",
+ "No expenses found in this category.": "এই ক্যাটেগরিতে কোনো খরচ পাওয়া যায়নি।",
+ "Install Daily Khata for quick access, even without internet.": "দ্রুত ব্যবহারের জন্য Daily Khata ইনস্টল করুন, ইন্টারনেট ছাড়াও চলবে।",
+ "Install App": "অ্যাপ ইনস্টল করুন",
+ "Not now": "এখন নয়",
+ "Got it": "বুঝেছি",
+ "To install: tap the Share button, then “Add to Home Screen”.": "ইনস্টল করতে Share (শেয়ার) বোতামে ট্যাপ করুন, তারপর “Add to Home Screen” (হোম স্ক্রিনে যোগ করুন) বেছে নিন।",
+ "To install: open your browser menu and choose “Add to Home screen” or “Install app”.": "ইনস্টল করতে ব্রাউজারের মেনু খুলে “Add to Home screen” বা “Install app” বেছে নিন।"
 };
 const EN={"Unpaid debt":"Unpaid"};   // keys that need different English wording
 const t=(k,v)=>{ let x=lang==="bn"?(BN[k]!==undefined?BN[k]:k):(EN[k]!==undefined?EN[k]:k); return v?x.replace(/\{(\w+)\}/g,(_,n)=>typeof v[n]==="number"?v[n].toLocaleString(lang==="bn"?"bn-BD":"en-GB"):v[n]):x; };
@@ -329,6 +360,9 @@ let dpUi = {type:"all", status:"all", open:new Set(), busy:false};
 let income = {};                       // "2026-11" -> {id: {paisa, note, date, at} or null}
 let statusKey = "Loading your expenses…", incArmed = null;
 let settings = {currency:"৳", budget:0};
+let customCats = [];                   // names added by the user; built-in categories are in CATS
+let catFilter = null;                  // null = All Categories
+const allCats = () => [...CATS, ...customCats];
 let view = today().slice(0,7), cat = "Food", editing = null, ready = false, store = null, dl = null, armed = false, lastDay = today();
 
 const money = p => settings.currency + (p/100).toLocaleString(lang==="bn"?"bn-BD":"en-IN",{minimumFractionDigits:p%100?2:0,maximumFractionDigits:2});
@@ -365,23 +399,32 @@ function render(){
     $("budgetBar").style.width = Math.min(100,total/settings.budget*100)+"%";
     $("budgetText").textContent = left>=0 ? t("{a} left of {b}",{a:money(left),b:money(settings.budget)}) : t("{a} over your {b} budget",{a:money(-left),b:money(settings.budget)});
   }
-  const by = {}; mine.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.paisa);
-  $("cats").replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
-    const box=el("div","cat"), line=el("div","line"), bar=el("div","bar"), fill=el("i");
-    line.append(el("span",null,t(c)), el("strong",null,money(v)));
-    fill.style.width=(total?v/total*100:0)+"%"; bar.append(fill); box.append(line,bar); return box;
-  }));
+  const by = Object.create(null); mine.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.paisa);
+  const shown = catFilter ? mine.filter(e=>e.cat===catFilter) : mine;
+  const pick = c => { catFilter = c; render(); };
+  const row = (label, v, c, withBar) => {
+    const box=el("button","cat"), line=el("span","line");
+    box.type="button"; box.setAttribute("aria-pressed", catFilter===c); box.style.display="grid";
+    line.append(el("span",null,label), el("strong",null,money(v))); box.append(line);
+    if (withBar){ const bar=el("span","bar"), fill=el("i"); bar.style.display="block"; fill.style.width=(total?v/total*100:0)+"%"; bar.append(fill); box.append(bar); }
+    box.onclick=()=>pick(c); return box;
+  };
+  $("cats").replaceChildren(...(Object.keys(by).length ? [row(t("All Categories"),total,null,false)] : []),
+    ...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>row(t(c),v,c,true)));
+  $("fbar").hidden = !catFilter;
+  if (catFilter) $("fbarText").textContent = t("Showing: {c} · {a}",{c:t(catFilter),a:money(sum(shown))});
   const out=[]; let day="";
-  for (const e of mine){
+  for (const e of shown){
     if (e.date!==day){
       day=e.date; const h=el("div","day");
-      h.append(el("span",null,day===td?t("Today"):new Date(day+"T00:00").toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"})), el("span",null,money(sum(mine.filter(x=>x.date===day)))));
+      h.append(el("span",null,day===td?t("Today"):new Date(day+"T00:00").toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"})), el("span",null,money(sum(shown.filter(x=>x.date===day)))));
       out.push(h);
     }
     const b=el("button","entry"), left=el("span",null,e.note||t(e.cat));
     b.type="button"; left.append(el("small",null,t(e.cat)+" · "+t("tap to edit"))); b.append(left, el("b",null,money(e.paisa)));
     b.onclick=()=>edit(e); out.push(b);
   }
+  if (catFilter && mine.length && !out.length) out.push(el("p","empty",t("No expenses found in this category.")));
   if (!out.length) out.push(el("p","empty",t("No expenses in {m}. Use the Add expense form to record one.",{m:name})));
   $("list").replaceChildren(...out);
   $("export").hidden = !(dl && list.length);
@@ -411,8 +454,8 @@ const dpLabel = r => ({unpaid:r.type==="receivable"?"Unpaid":"Unpaid debt", part
 function renderDp(){
   const all = dpRecords(), sum = (a,f)=>a.reduce((n,r)=>n+f(r),0);
   const rc = all.filter(r=>r.type==="receivable"), db = all.filter(r=>r.type==="debt");
-  const cells = [["Total Receivable",sum(rc,r=>r.paisa)],["Total Debt",sum(db,r=>r.paisa)],["Total Received",sum(rc,r=>r.paid)],["Total Repaid",sum(db,r=>r.paid)],
-    ["Remaining Receivable",sum(rc,r=>Math.max(0,r.paisa-r.paid))],["Remaining Debt",sum(db,r=>Math.max(0,r.paisa-r.paid))]];
+  // Outstanding balances only: original amount minus everything paid so far. Settled records add 0.
+  const cells = [["Total Debt",sum(db,r=>Math.max(0,r.paisa-r.paid))],["Total Receivable",sum(rc,r=>Math.max(0,r.paisa-r.paid))]];
   $("dpSum").replaceChildren(...cells.map(([k,v])=>{ const d=el("div"); d.append(el("span",null,t(k)), el("b",null,money(v))); return d; }));
   const chip = (box,list,key) => $(box).replaceChildren(...list.map(([v,label])=>{ const b=el("button",null,t(label)); b.type="button"; b.setAttribute("aria-pressed",dpUi[key]===v); b.onclick=()=>{dpUi[key]=v;renderDp();}; return b; }));
   chip("dpType",[["all","All"],["receivable","Receivables"],["debt","Debts"]],"type");
@@ -527,22 +570,44 @@ function applyStatic(){
   $("langBtn").textContent = lang==="bn" ? "English" : "বাংলা";
   $("langBtn").lang = lang==="bn" ? "en" : "bn";
   $("langBtn").setAttribute("aria-label", lang==="bn" ? "Switch to English" : "বাংলায় পরিবর্তন করুন");
-  chips(); labels(); render();
+  chips(); labels(); render(); renderInstall();
 }
 $("langBtn").onclick=()=>{
   lang = lang==="bn" ? "en" : "bn";
   try{ localStorage.setItem(LANG_KEY,lang); }catch(e){}
-  ["msg","setMsg","incMsg","dpMsg"].forEach(id=>say("",false,id));
+  ["msg","setMsg","incMsg","dpMsg","catMsg"].forEach(id=>say("",false,id));
   $("dpDlg").close(); $("dpDlg").replaceChildren();
   applyStatic();
 };
 
 function chips(){
-  $("chips").replaceChildren(...CATS.map(c=>{
+  const list = allCats(); if (!list.includes(cat)) list.push(cat);   // an old record's category stays visible while editing it
+  const add = el("button","addcat",t("+ Add category")); add.type="button"; add.setAttribute("aria-expanded",!$("catAdd").hidden);
+  add.onclick=()=>{ $("catAdd").hidden=!$("catAdd").hidden; say("",false,"catMsg"); if(!$("catAdd").hidden) $("catName").focus(); chips(); };
+  $("chips").replaceChildren(...list.map(c=>{
     const b=el("button",null,t(c)); b.type="button"; b.setAttribute("aria-pressed",c===cat);
     b.onclick=()=>{cat=c;chips();}; return b;
-  }));
+  }), add);
 }
+const catKey = n => n.trim().replace(/\s+/g," ").toLowerCase();
+async function addCategory(){
+  if(!ready) return;
+  const name = $("catName").value.trim().replace(/\s+/g," ");
+  if (!name) return say(t("Enter a category name."),true,"catMsg");
+  const taken = [...allCats(), ...CATS.map(c=>t(c)), ...CATS.map(c=>BN[c]||c), ...CATS].some(c=>catKey(c)===catKey(name));
+  if (taken) return say(t("That category already exists."),true,"catMsg");
+  try {
+    await store.addCategory(name);
+    cat=name; $("catName").value=""; $("catAdd").hidden=true; say("",false,"catMsg"); chips();
+    say(t("Category added: {c}.",{c:name}));
+  } catch(err){
+    say(err && err.message==="exists" ? t("That category already exists.") : failText(err),true,"catMsg");
+  }
+}
+$("catSave").onclick=addCategory;
+$("catCancel").onclick=()=>{ $("catAdd").hidden=true; $("catName").value=""; say("",false,"catMsg"); chips(); };
+$("catName").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); addCategory(); } else if(e.key==="Escape"){ e.preventDefault(); $("catCancel").onclick(); } };
+$("fbarClear").onclick=()=>{ catFilter=null; render(); };
 function edit(e){
   editing=e; cat=e.cat; armed=false;
   $("amount").value=e.paisa/100; $("date").value=e.date; $("note").value=e.note||"";
@@ -606,7 +671,7 @@ $("export").onclick=async()=>{
 };
 
 function fillSettings(){ $("currency").value=settings.currency; $("budget").value=settings.budget?settings.budget/100:""; }
-function begin(){ ready=true; $("incSave").disabled=$("addRecv").disabled=$("addDebt").disabled=false; $("save").disabled=$("saveSet").disabled=false; render(); }
+function begin(){ ready=true; $("incSave").disabled=$("addRecv").disabled=$("addDebt").disabled=false; $("save").disabled=$("saveSet").disabled=false; chips(); render(); }
 function applySettings(s){
   const next={currency:String(s.currency||"৳").slice(0,4),budget:Number(s.budget)||0};
   const changed=next.currency!==settings.currency||next.budget!==settings.budget;
@@ -615,8 +680,8 @@ function applySettings(s){
 
 function deviceStore(){
   const KEY="daily-khata";
-  const read=()=>{ const s=JSON.parse(localStorage.getItem(KEY)||"{}"); months=s.months||{}; income=s.income||{}; debts=s.debts||{}; if(s.settings) applySettings(s.settings); };
-  const write=(m,s,inc=income,d=debts)=>localStorage.setItem(KEY,JSON.stringify({months:m,settings:s,income:inc,debts:d}));
+  const read=()=>{ const s=JSON.parse(localStorage.getItem(KEY)||"{}"); months=s.months||{}; income=s.income||{}; debts=s.debts||{}; customCats=Array.isArray(s.customCats)?s.customCats.filter(c=>typeof c==="string"&&c.trim()):[]; if(s.settings) applySettings(s.settings); };
+  const write=(m,s,inc=income,d=debts,cc=customCats)=>localStorage.setItem(KEY,JSON.stringify({months:m,settings:s,income:inc,debts:d,customCats:cc}));
   store={
     async put(month,id,item){ read(); const next={...months,[month]:{...months[month],[id]:item}}; write(next,settings); months=next; render(); },
     async putIncome(month,id,item){ read(); const next={...income,[month]:{...income[month],[id]:item}}; write(months,settings,next); income=next; render(); },
@@ -628,9 +693,15 @@ function deviceStore(){
       const rem=r.paisa-dpPaid(r); if(!(p.paisa>0) || p.paisa>rem){ const e=new Error("exceeds"); e.remaining=Math.max(0,rem); throw e; }
       const next={...debts,[id]:{...r,payments:{...r.payments,[pid]:p}}}; write(months,settings,income,next); debts=next; render(); return "ok";
     },
+    async addCategory(name){
+      read();
+      if([...allCats()].some(c=>catKey(c)===catKey(name))){ throw new Error("exists"); }
+      const next=[...customCats,name]; write(months,settings,income,debts,next); customCats=next;
+    },
     async settings(s){ read(); write(months,s); },
     async merge(data){
-      read(); const next={...months}, nextInc={...income}, nextDebts={...debts}; let n=0, ni=0, nd=0;
+      read(); const next={...months}, nextInc={...income}, nextDebts={...debts}, nextCats=[...customCats]; let n=0, ni=0, nd=0;
+      for (const c of (Array.isArray(data.customCats)?data.customCats:[])) if(typeof c==="string" && c.trim() && c.length<=30 && !CATS.includes(c) && !nextCats.some(x=>catKey(x)===catKey(c))) nextCats.push(c.trim().replace(/\s+/g," "));
       for (const [m,items] of Object.entries(data.income||{})){
         if(!/^\d{4}-\d{2}$/.test(m)) continue;
         for (const [id,e] of Object.entries(items||{})){
@@ -654,14 +725,15 @@ function deviceStore(){
       for (const [m,items] of Object.entries(data.months)){
         if(!/^\d{4}-\d{2}$/.test(m)) continue;
         for (const [id,e] of Object.entries(items||{})){
-          if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !e.date.startsWith(m) || !Number.isInteger(e.paisa) || e.paisa<=0 || !CATS.includes(e.cat)) continue;
+          if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !e.date.startsWith(m) || !Number.isInteger(e.paisa) || e.paisa<=0 || typeof e.cat!=="string" || !e.cat.trim() || e.cat.length>30) continue;
           if(next[m]?.[id]!==undefined) continue;   // keep what is already on this phone, including deletions
+          if(!CATS.includes(e.cat) && !nextCats.includes(e.cat)) nextCats.push(e.cat);   // keeps a restored custom category selectable
           next[m]={...next[m],[id]:{paisa:e.paisa,cat:e.cat,date:e.date,note:String(e.note||"").slice(0,80),at:Number(e.at)||0}}; n++;
         }
       }
       const s=data.settings && !localStorage.getItem(KEY) ? data.settings : null;
       if(s) applySettings(s);
-      write(next,settings,nextInc,nextDebts); months=next; income=nextInc; debts=nextDebts; render(); return [n,ni,nd];
+      write(next,settings,nextInc,nextDebts,nextCats); months=next; income=nextInc; debts=nextDebts; customCats=nextCats; chips(); render(); return [n,ni,nd];
     }
   };
   try { read(); }
@@ -676,7 +748,7 @@ function saveFile(filename,data,type){
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 dl={async save({filename,data}){ saveFile(filename,data,"text/csv;charset=utf-8"); }};
-$("backup").onclick=()=>saveFile("daily-khata-backup-"+today()+".json",JSON.stringify({months,settings,income,debts}),"application/json");
+$("backup").onclick=()=>saveFile("daily-khata-backup-"+today()+".json",JSON.stringify({months,settings,income,debts,customCats}),"application/json");
 $("restore").onclick=()=>$("file").click();
 $("file").onchange=async()=>{
   const f=$("file").files[0]; $("file").value=""; if(!f) return;
@@ -688,9 +760,43 @@ $("file").onchange=async()=>{
     if (d) $("setMsg").textContent += " " + t("{d} debt and receivable records restored.",{d:d}); }
   catch(e){ say(failText(e),true,"setMsg"); }
 };
-let prompt_=null;
-addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); prompt_=e; $("install").hidden=false; });
-$("install").onclick=async()=>{ if(!prompt_) return; $("install").hidden=true; await prompt_.prompt(); prompt_=null; };
+// ---- install: native prompt where the browser supports it, simple instructions elsewhere; never forced ----
+const INST_NO="daily-khata-install-no", INST_DONE="daily-khata-installed", WEEK=7*864e5;
+const lsGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet=k=>{ try{ localStorage.setItem(k,String(Date.now())); }catch(e){} };
+const standalone=()=>matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone===true;
+const ua=navigator.userAgent, isIOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const isChromium=/Chrome\/|Chromium\/|CriOS|SamsungBrowser|EdgA?\//.test(ua) && !isIOS;
+let prompt_=null, instMode=null;   // instMode: "native" | "ios" | "generic"
+const snoozed=()=>{ const v=Number(lsGet(INST_NO)); return v && Date.now()-v<WEEK; };
+function showInstall(mode){
+  if(standalone() || lsGet(INST_DONE) || snoozed()) return;
+  instMode=mode; renderInstall();
+}
+function renderInstall(){
+  const bar=$("installBar");
+  if(!instMode){ bar.hidden=true; return; }
+  bar.hidden=false;
+  $("installGo").hidden = instMode!=="native";
+  $("installGo").textContent = t("Install App");
+  $("installNo").textContent = t(instMode==="native" ? "Not now" : "Got it");
+  $("installText").textContent = t(instMode==="native" ? "Install Daily Khata for quick access, even without internet."
+    : instMode==="ios" ? "To install: tap the Share button, then “Add to Home Screen”."
+    : "To install: open your browser menu and choose “Add to Home screen” or “Install app”.");
+}
+function hideInstall(snooze){ instMode=null; if(snooze) lsSet(INST_NO); renderInstall(); $("install").hidden=true; }
+async function runInstall(){
+  const p=prompt_; if(!p) return; prompt_=null; $("install").hidden=true; $("installBar").hidden=true;
+  try { await p.prompt(); const c=await p.userChoice; if(c && c.outcome==="accepted"){ lsSet(INST_DONE); instMode=null; } else hideInstall(true); }
+  catch(e){ hideInstall(false); }
+}
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); prompt_=e; if(!standalone()){ $("install").hidden=false; showInstall("native"); } });
+addEventListener("appinstalled",()=>{ lsSet(INST_DONE); prompt_=null; hideInstall(false); });
+$("install").onclick=runInstall; $("installGo").onclick=runInstall;
+$("installNo").onclick=()=>hideInstall(true);
+// No native prompt arrives on iPhone/iPad or in browsers that do not support it, so show instructions after a short wait.
+// Chromium browsers that send no prompt are left alone: the app is usually installed already.
+setTimeout(()=>{ if(prompt_ || instMode) return; if(isIOS) showInstall("ios"); else if(!isChromium && /Android|Mobile/.test(ua)) showInstall("generic"); }, 3000);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("storage",()=>{ if(ready) location.reload(); });
 
