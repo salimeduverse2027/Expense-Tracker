@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Khata</title>
+<meta name="theme-color" content="#b0202e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: one phone-first ledger column; two columns on wide screens (entry left, records right). Red nods to the cloth-bound hal khata. */
+:root{--bg:#f3f5f4;--card:#ffffff;--fg:#17211e;--muted:#5b6a65;--line:#d8dfdc;--accent:#b0202e;--on-accent:#ffffff;--soft:#f8e6e7;--ok:#1d7a52;--font:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN","Siyam Rupali",Vrinda,Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101514;--card:#19201e;--fg:#e8eeec;--muted:#98a8a2;--line:#2d3835;--accent:#ee6a73;--on-accent:#1b0a0c;--soft:#36191d;--ok:#59c493;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101514;--card:#19201e;--fg:#e8eeec;--muted:#98a8a2;--line:#2d3835;--accent:#ee6a73;--on-accent:#1b0a0c;--soft:#36191d;--ok:#59c493;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--font);font-variant-numeric:tabular-nums}
+.wrap{max-width:920px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-size:26px;margin:0;color:var(--accent);line-height:1.2}
+h2{font-size:17px;margin:0 0 10px}
+.status{color:var(--muted);font-size:14px;margin:2px 0 0}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.totals b{display:block;font-size:28px;line-height:1.25;overflow-wrap:anywhere}
+.totals span{color:var(--muted);font-size:14px}
+.today{border-top:4px solid var(--accent)}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+#amount{font-size:28px;font-weight:600}
+form{display:grid;gap:12px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;padding:11px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:20px;padding:5px 13px;font-size:15px}
+.chips button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.primary{flex:1}
+.msg{font-size:14px;margin:0;color:var(--ok);min-height:1.45em}
+.msg.bad{color:var(--accent)}
+.month{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.month strong{font-size:18px}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.cat{display:grid;gap:4px;margin-top:10px}
+button.cat{width:100%;text-align:left;font:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;margin-inline:-8px;width:calc(100% + 16px)}
+button.cat:hover{background:var(--soft)}
+button.cat[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}
+.fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px;background:var(--soft);border-radius:8px;padding:6px 10px}
+.fbar span{min-width:0;overflow-wrap:anywhere}
+.fbar button{padding:3px 10px;font-size:14px}
+.catadd{display:grid;gap:8px;margin-top:2px}
+.catadd .row input{flex:1;min-width:0}
+.chips .addcat{border-style:dashed}
+.chips .delcat{border-style:dashed;color:var(--accent)}
+.chips .dchip{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+.loanrow{display:flex;width:100%;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:9px 2px;background:var(--soft)}
+.loanrow>span{min-width:0;overflow-wrap:anywhere}
+.loanrow small{display:block;color:var(--muted);font-size:13px}
+.loanrow b{white-space:nowrap}
+.loanrow .tag{display:inline-block;border:1px solid var(--accent);border-radius:10px;padding:0 8px;margin:0 6px 0 0;color:var(--accent)}
+.loansum{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.chk input{width:auto;flex:none;margin-top:3px}.chk small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.install{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:14px}
+.install p{margin:0;flex:1 1 220px;min-width:0}
+.install .row{flex:none}
+.install button{padding:6px 14px}
+.line{display:flex;justify-content:space-between;gap:12px}
+.day{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);border-bottom:2px solid var(--accent);padding-bottom:3px;margin-top:16px}
+.entry{display:flex;width:100%;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:9px 2px}
+.entry:hover{background:var(--soft)}
+.entry>span{min-width:0;overflow-wrap:anywhere}
+.entry small{display:block;color:var(--muted);font-size:13px}
+.entry b{white-space:nowrap}
+.empty{color:var(--muted);margin:12px 0 0}
+.budget{margin-top:12px;display:grid;gap:5px;font-size:14px}
+ .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top>div{min-width:0}
+.lang{padding:5px 12px;font-size:14px;white-space:nowrap}
+.inc{grid-column:1/-1}
+.incrow{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:7px 2px}
+.incrow>span{min-width:0;overflow-wrap:anywhere}
+.incrow small{display:block;color:var(--muted);font-size:13px}
+.incrow button{padding:4px 10px;font-size:14px;white-space:nowrap}
+.muted{color:var(--muted);font-size:14px;margin:0 0 10px}
+.dpsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 12px}
+.dpsum>div{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.dpsum span{display:block;color:var(--muted);font-size:14px}.dpsum b{display:block;font-size:22px;overflow-wrap:anywhere}
+#dpCard>*+*{margin-top:12px}#dpCard>h2{margin-bottom:0}
+#dpCard input[type=search]{width:100%}
+.rec{border-top:1px solid var(--line);padding:12px 2px;display:grid;gap:8px}
+.rec{cursor:pointer}.rec:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rec h3{margin:0;font-size:16px;overflow-wrap:anywhere}
+.rec .top2{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rec small{color:var(--muted);font-size:13px}.rec .note{overflow-wrap:anywhere}
+.rec .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px}.rec .nums b{display:block;font-size:16px;overflow-wrap:anywhere}
+.badge{display:inline-block;border-radius:12px;padding:2px 10px;font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.badge.unpaid{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.badge.partial{background:var(--card);color:var(--fg)}
+.badge.done{color:var(--ok);border-color:var(--ok)}
+.tag{font-size:12px;color:var(--muted);margin-inline-start:6px}
+.hist{display:grid;gap:4px;font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px}
+.hist .hl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);width:min(440px,calc(100% - 24px));padding:16px;max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 10px}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 16px;color:var(--muted);font-size:13px;padding-top:4px}
+.foot a{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none}
+.foot a:hover,.foot a:focus-visible{text-decoration:underline}
+.foot svg{width:16px;height:16px;flex:none}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <aside class="install" id="installBar" role="region" data-ta="Install app" hidden><p id="installText"></p><div class="row"><button type="button" class="primary" id="installGo" hidden></button><button type="button" id="installNo"></button></div></aside>
+  <header class="top"><div><h1>Daily Khata</h1><p class="status" id="status" role="status"></p></div><button type="button" class="lang" id="langBtn" lang="bn">বাংলা</button></header>
+  <section class="card today">
+    <div class="totals">
+      <div><span data-t="Spent today"></span><b id="todayTotal">…</b></div>
+      <div><span id="monthLabel"></span><b id="monthTotal">…</b></div>
+      <div class="inc"><span id="incLabel"></span><b id="incTotal">…</b></div>
+    </div>
+    <div class="budget" id="budgetBox" hidden><div class="bar"><i id="budgetBar"></i></div><span id="budgetText"></span></div>
+  </section>
+  <div class="cols">
+    <div class="col">
+      <section class="card">
+        <h2 id="formTitle"></h2>
+        <form id="form" novalidate>
+          <div><label for="amount" id="amountLabel"></label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+          <div class="chips" id="chips" role="group" data-ta="Category"></div>
+          <div class="catadd" id="catAdd" hidden>
+            <div class="row"><input id="catName" maxlength="24" autocomplete="off" data-tp="New category name" data-ta="New category name"><button type="button" class="primary" id="catSave" data-t="Add category"></button><button type="button" id="catCancel" data-t="Cancel"></button></div>
+            <p class="msg" id="catMsg" role="status"></p>
+          </div>
+          <div class="pair">
+            <div><label for="date" data-t="Date"></label><input id="date" type="date"></div>
+            <div><label for="note" data-t="Note (optional)"></label><input id="note" maxlength="80" data-tp="e.g. lunch"></div>
+          </div>
+          <div class="row">
+            <button class="primary" id="save" type="submit" disabled></button>
+            <button type="button" id="cancel" data-t="Cancel" hidden></button>
+            <button type="button" id="del" hidden></button>
+          </div>
+          <p class="msg" id="msg" role="status"></p>
+        </form>
+      </section>
+      <section class="card">
+        <h2 data-t="Add income"></h2>
+        <form id="incForm" novalidate>
+          <div><label for="incAmount" id="incAmountLabel"></label><input id="incAmount" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+          <div><label for="incNote" data-t="Description (optional)"></label><input id="incNote" maxlength="80" data-tp="e.g. salary"></div>
+          <div class="row"><button class="primary" id="incSave" type="submit" data-t="Add income" disabled></button></div>
+          <p class="msg" id="incMsg" role="status"></p>
+        </form>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <div class="month"><button id="prev" data-ta="Previous month">‹</button><strong id="monthName"></strong><button id="next" data-ta="Next month">›</button></div>
+        <div class="row"><button type="button" id="detailsBtn" aria-pressed="false"></button></div>
+        <p class="empty" id="detailsNote"></p>
+        <div id="cats" hidden></div>
+      </section>
+      <section class="card" id="expCard" hidden><h2 data-t="Expenses"></h2><p class="loansum" id="loanOut" hidden></p><div class="fbar" id="fbar" hidden><span id="fbarText"></span><button type="button" id="fbarClear" data-t="Show all"></button></div><div id="list"><p class="empty" data-t="Loading…"></p></div></section>
+      <section class="card" id="incCard" hidden><h2 data-t="Income"></h2><div id="incList"><p class="empty" data-t="Loading…"></p></div><p class="loansum" id="loanIn" hidden></p></section>
+      <section class="card">
+        <h2 data-t="Settings"></h2>
+        <form id="settings">
+          <div class="pair">
+            <div><label for="budget" data-t="Monthly budget"></label><input id="budget" inputmode="decimal" data-tp="Not set"></div>
+            <div><label for="currency" data-t="Currency sign"></label><input id="currency" maxlength="4"></div>
+          </div>
+          <label class="chk" for="loanSync"><input type="checkbox" id="loanSync" checked><span><span data-t="Show loan money in Income and Expense"></span><small data-t="Loan Received and Loan Collection are added to Income; Loan Repayment and Money Lent to Expense. They keep their own labels and are included in Spent today, This month and Income this month. Your budget and category summary use ordinary expenses only."></small></span></label>
+          <div class="row"><button type="submit" id="saveSet" data-t="Save settings" disabled></button><button type="button" id="export" data-t="Download CSV" hidden></button></div>
+          <div class="row"><button type="button" id="backup" data-t="Download backup" disabled></button><button type="button" id="restore" data-t="Restore backup" disabled></button><button type="button" id="install" data-t="Install app" hidden></button></div>
+          <input type="file" id="file" accept=".json,application/json" hidden>
+          <p class="msg" id="setMsg" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </div>
+  <section class="card" id="dpCard">
+    <h2 data-t="Debts & Receivables"></h2>
+    <p class="muted" data-t="With the Settings option on, loan money also appears in Income and Expense with its own labels and is included in Spent today, This month and Income this month."></p>
+    <div class="dpsum" id="dpSum"></div>
+    <div class="row"><button type="button" class="primary" id="addRecv" data-t="Add receivable" disabled></button><button type="button" class="primary" id="addDebt" data-t="Add debt" disabled></button></div>
+    <div class="chips" id="dpType" role="group"></div>
+    <div class="chips" id="dpStatus" role="group"></div>
+    <input id="dpSearch" type="search" maxlength="60" autocomplete="off" data-tp="Search by name">
+    <p class="msg" id="dpMsg" role="status"></p>
+    <div id="dpList"></div>
+  </section>
+  <dialog id="dpDlg"></dialog>
+  <dialog id="catDlg"></dialog>
+  <footer class="foot">
+    <span>Developed by Salim Rana</span>
+    <a href="https://wa.me/8801300121874" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.5A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 9.5c.3 2.2 2.3 4.4 5 5.2l1.2-1.4-1.9-.9-.7.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.7-.9-1.9z" fill="currentColor" stroke="none"/></svg><span data-t="Contact Developer"></span></a>
+  </footer>
+</main>
+
+<script>
+(() => {
+const CATS = ["Food","Transport","Groceries","Bills","Mobile & internet","Health","Education","Shopping","Other"];
+const $ = id => document.getElementById(id);
+// ---- language: English is the default; the choice is saved on this device ----
+const LANG_KEY="daily-khata-lang";
+let lang="en"; try{ if(localStorage.getItem(LANG_KEY)==="bn") lang="bn"; }catch(e){}
+const BN={
+ "Loading your expenses…": "আপনার হিসাব লোড হচ্ছে…",
+ "Loading…": "লোড হচ্ছে…",
+ "Spent today": "আজ খরচ হয়েছে",
+ "This month": "এই মাস",
+ "Income this month": "এই মাসের আয়",
+ "Income in {m}": "{m} মাসের আয়",
+ "Add expense": "খরচ যোগ করুন",
+ "Edit expense": "খরচ সম্পাদনা",
+ "Amount": "পরিমাণ",
+ "Amount ({c})": "পরিমাণ ({c})",
+ "Category": "ক্যাটেগরি",
+ "Food": "খাবার",
+ "Transport": "যাতায়াত",
+ "Groceries": "বাজার",
+ "Bills": "বিল",
+ "Mobile & internet": "মোবাইল ও ইন্টারনেট",
+ "Health": "স্বাস্থ্য",
+ "Education": "শিক্ষা",
+ "Shopping": "কেনাকাটা",
+ "Other": "অন্যান্য",
+ "Date": "তারিখ",
+ "Note (optional)": "নোট (ঐচ্ছিক)",
+ "e.g. lunch": "যেমন: দুপুরের খাবার",
+ "Cancel": "বাতিল",
+ "Delete": "মুছুন",
+ "Tap again to delete": "মুছতে আবার চাপুন",
+ "Save changes": "পরিবর্তন সংরক্ষণ",
+ "Add income": "আয় যোগ করুন",
+ "Description (optional)": "বিবরণ (ঐচ্ছিক)",
+ "e.g. salary": "যেমন: বেতন",
+ "Income": "আয়",
+ "Previous month": "আগের মাস",
+ "Next month": "পরের মাস",
+ "Expenses": "খরচ",
+ "Settings": "সেটিংস",
+ "Monthly budget": "মাসিক বাজেট",
+ "Not set": "দেওয়া নেই",
+ "Currency sign": "মুদ্রার চিহ্ন",
+ "Save settings": "সেটিংস সংরক্ষণ",
+ "Download CSV": "CSV ডাউনলোড",
+ "Download backup": "ব্যাকআপ ডাউনলোড",
+ "Restore backup": "ব্যাকআপ পুনরুদ্ধার",
+ "Install app": "অ্যাপ ইনস্টল করুন",
+ "Contact Developer": "ডেভেলপারের সাথে যোগাযোগ",
+ "Today": "আজ",
+ "tap to edit": "সম্পাদনা করতে চাপুন",
+ "Enter an amount above 0, such as 120 or 45.50.": "০ এর বেশি পরিমাণ লিখুন, যেমন ১২০ বা ৪৫.৫০।",
+ "Choose a date.": "তারিখ বেছে নিন।",
+ "Saving…": "সংরক্ষণ হচ্ছে…",
+ "Added {a} for {c}.": "{c} খাতে {a} যোগ হয়েছে।",
+ "Updated {a} for {c}.": "{c} খাতে {a} হালনাগাদ হয়েছে।",
+ "Deleting…": "মুছে ফেলা হচ্ছে…",
+ "Expense deleted.": "খরচ মুছে ফেলা হয়েছে।",
+ "Could not save on this phone. Free up some space and try again.": "এই ফোনে সংরক্ষণ করা যায়নি। কিছু জায়গা খালি করে আবার চেষ্টা করুন।",
+ "Enter the budget as a number, or leave it empty.": "বাজেট সংখ্যায় লিখুন, অথবা খালি রাখুন।",
+ "Settings saved.": "সেটিংস সংরক্ষিত হয়েছে।",
+ "The file was not downloaded.": "ফাইলটি ডাউনলোড হয়নি।",
+ "That file is not a Daily Khata backup.": "এটি Daily Khata-র ব্যাকআপ ফাইল নয়।",
+ "Restored {n} expense.": "{n}টি খরচ পুনরুদ্ধার হয়েছে।",
+ "Restored {n} expenses.": "{n}টি খরচ পুনরুদ্ধার হয়েছে।",
+ "Restored {n} expense and {i} income entries.": "{n}টি খরচ ও {i}টি আয় পুনরুদ্ধার হয়েছে।",
+ "Restored {n} expenses and {i} income entries.": "{n}টি খরচ ও {i}টি আয় পুনরুদ্ধার হয়েছে।",
+ "Restored {i} income entries.": "{i}টি আয় পুনরুদ্ধার হয়েছে।",
+ "Saved records could not be read. Check that your browser allows site storage, then reopen the app.": "সংরক্ষিত তথ্য পড়া যায়নি। ব্রাউজারে সাইট স্টোরেজ অনুমোদিত আছে কিনা দেখে অ্যাপটি আবার খুলুন।",
+ "Saved on this phone. Download a backup now and then.": "এই ফোনে সংরক্ষিত। মাঝে মাঝে ব্যাকআপ ডাউনলোড করুন।",
+ "No expenses in {m}. Use the Add expense form to record one.": "{m} মাসে কোনো খরচ নেই। যোগ করতে ‘খরচ যোগ করুন’ ফর্ম ব্যবহার করুন।",
+ "No income in {m}.": "{m} মাসে কোনো আয় নেই।",
+ "{a} left of {b}": "{b} এর মধ্যে {a} বাকি",
+ "{a} over your {b} budget": "{b} বাজেটের চেয়ে {a} বেশি",
+ "Added income {a}.": "আয় {a} যোগ হয়েছে।",
+ "Income deleted.": "আয় মুছে ফেলা হয়েছে।",
+ "Debts & Receivables": "দেনা-পাওনা",
+ "With the Settings option on, loan money also appears in Income and Expense with its own labels and is included in Spent today, This month and Income this month.": "সেটিংসের অপশন চালু থাকলে ঋণের টাকা নিজস্ব লেবেলসহ আয় ও খরচে দেখা যায় এবং আজকের খরচ, এ মাস ও এ মাসের আয়ে ধরা হয়।",
+ "Add receivable": "পাওনা যোগ করুন",
+ "Add debt": "দেনা যোগ করুন",
+ "New receivable": "নতুন পাওনা",
+ "New debt": "নতুন দেনা",
+ "Person's name": "ব্যক্তির নাম",
+ "Original amount ({c})": "মূল পরিমাণ ({c})",
+ "Date of lending": "ধার দেওয়ার তারিখ",
+ "Date of borrowing": "ধার নেওয়ার তারিখ",
+ "Save": "সংরক্ষণ",
+ "Total Receivable": "মোট পাওনা",
+ "Total Debt": "মোট দেনা",
+ "Total Received": "মোট আদায়",
+ "Total Repaid": "মোট পরিশোধ",
+ "Remaining Receivable": "বাকি পাওনা",
+ "Remaining Debt": "বাকি দেনা",
+ "All": "সব",
+ "Receivables": "পাওনা",
+ "Debts": "দেনা",
+ "Receivable": "পাওনা",
+ "Debt": "দেনা",
+ "Pending": "অপেক্ষমাণ",
+ "Partially paid": "আংশিক",
+ "Completed": "সম্পন্ন",
+ "Search by name": "নাম দিয়ে খুঁজুন",
+ "No records found.": "কোনো রেকর্ড পাওয়া যায়নি।",
+ "Unpaid": "অপেক্ষমাণ",
+ "Partially Received": "আংশিক আদায়",
+ "Fully Received": "সম্পূর্ণ আদায়",
+ "Unpaid debt": "অপরিশোধিত",
+ "Partially Paid": "আংশিক পরিশোধিত",
+ "Fully Paid": "সম্পূর্ণ পরিশোধিত",
+ "Receive Payment": "টাকা পেয়েছি",
+ "Make Repayment": "টাকা পরিশোধ করেছি",
+ "Original": "মূল",
+ "Received so far": "এ পর্যন্ত আদায়",
+ "Repaid so far": "এ পর্যন্ত পরিশোধ",
+ "Remaining": "বাকি",
+ "Remaining: {r}": "বাকি: {r}",
+ "Payment history": "পেমেন্টের ইতিহাস",
+ "Edit": "সম্পাদনা",
+ "Close": "বন্ধ করুন",
+ "Edit record": "রেকর্ড সম্পাদনা",
+ "Type": "ধরন",
+ "Status": "অবস্থা",
+ "Note": "নোট",
+ "Changes saved.": "পরিবর্তন সংরক্ষিত হয়েছে।",
+ "Amount cannot be less than what is already paid ({p}).": "পরিমাণ ইতিমধ্যে পরিশোধিত টাকার ({p}) চেয়ে কম হতে পারে না।",
+ "This record no longer exists.": "এই রেকর্ডটি আর নেই।",
+ "Payments already recorded stay with this record and are counted for the new type.": "ইতিমধ্যে লেখা পেমেন্টগুলো এই রেকর্ডেই থাকবে এবং নতুন ধরন অনুযায়ী গণনা হবে।",
+ "Hide history": "ইতিহাস লুকান",
+ "No payments yet.": "এখনো কোনো পেমেন্ট নেই।",
+ "Balance after": "পরে বাকি",
+ "Payment amount ({c})": "পরিশোধের পরিমাণ ({c})",
+ "Payment date": "পরিশোধের তারিখ",
+ "Confirm": "নিশ্চিত করুন",
+ "Yes, record": "হ্যাঁ, সংরক্ষণ করুন",
+ "Back": "ফিরে যান",
+ "Record {a} received from {p}?": "{p} এর কাছ থেকে {a} পাওয়া রেকর্ড করবেন?",
+ "Record {a} repaid to {p}?": "{p} কে {a} পরিশোধ রেকর্ড করবেন?",
+ "Remaining after this: {r}": "এর পরে বাকি থাকবে: {r}",
+ "Enter the person's name.": "ব্যক্তির নাম লিখুন।",
+ "Receivable added.": "পাওনা যোগ হয়েছে।",
+ "Debt added.": "দেনা যোগ হয়েছে।",
+ "Payment recorded.": "পেমেন্ট সংরক্ষিত হয়েছে।",
+ "Amount is more than the remaining balance ({r}).": "পরিমাণ বাকি টাকার ({r}) চেয়ে বেশি।",
+ "This record is already fully settled.": "এই রেকর্ড ইতিমধ্যে সম্পূর্ণ নিষ্পত্তি হয়েছে।",
+ "{d} debt and receivable records restored.": "{d}টি দেনা-পাওনার রেকর্ড পুনরুদ্ধার হয়েছে।",
+ "+ Add category": "+ ক্যাটেগরি যোগ",
+ "Delete category": "ক্যাটেগরি মুছুন",
+ "Done": "শেষ",
+ "Are you sure you want to delete this category?": "আপনি কি নিশ্চিত যে এই ক্যাটেগরি মুছে ফেলতে চান?",
+ "Your existing expenses in this category are kept.": "এই ক্যাটেগরির আগের খরচগুলো থেকে যাবে।",
+ "Category deleted: {c}.": "ক্যাটেগরি মুছে ফেলা হয়েছে: {c}।",
+ "No categories left. Add one to record expenses.": "কোনো ক্যাটেগরি নেই। খরচ লিখতে একটি যোগ করুন।",
+ "Add or choose a category first.": "আগে একটি ক্যাটেগরি বেছে নিন বা যোগ করুন।",
+ "Show loan money in Income and Expense": "ঋণের টাকা আয় ও খরচে দেখান",
+ "Loan Received and Loan Collection are added to Income; Loan Repayment and Money Lent to Expense. They keep their own labels and are included in Spent today, This month and Income this month. Your budget and category summary use ordinary expenses only.": "ঋণ গ্রহণ ও ঋণ আদায় আয়ে এবং ঋণ পরিশোধ ও ধার দেওয়া খরচে যোগ হয়। এগুলো নিজস্ব লেবেলসহ থাকে এবং আজকের খরচ, এ মাস ও এ মাসের আয়ে ধরা হয়। বাজেট ও ক্যাটেগরির হিসাব শুধু সাধারণ খরচে চলে।",
+ "Loan Received": "ঋণ গ্রহণ",
+ "Loan Repayment": "ঋণ পরিশোধ",
+ "Money Lent": "ধার দেওয়া",
+ "Loan Collection": "ঋণ আদায়",
+ "Loan money out: {a} · from Debts & Receivables": "ঋণের টাকা বাইরে গেছে: {a} · দেনা-পাওনা থেকে",
+ "Show details": "বিস্তারিত দেখান",
+ "Hide details": "বিস্তারিত লুকান",
+ "Expense and income details are hidden. Tap “Show details” to see them.": "খরচ ও আয়ের বিস্তারিত লুকানো আছে। দেখতে “বিস্তারিত দেখান” চাপুন।",
+ "Loan money in: {a} · from Debts & Receivables": "ঋণের টাকা এসেছে: {a} · দেনা-পাওনা থেকে",
+ "Add category": "ক্যাটেগরি যোগ করুন",
+ "New category name": "নতুন ক্যাটেগরির নাম",
+ "Enter a category name.": "ক্যাটেগরির নাম লিখুন।",
+ "That category already exists.": "এই ক্যাটেগরি আগে থেকেই আছে।",
+ "Category added: {c}.": "ক্যাটেগরি যোগ হয়েছে: {c}।",
+ "All Categories": "সব ক্যাটেগরি",
+ "Showing: {c} · {a}": "দেখানো হচ্ছে: {c} · {a}",
+ "Show all": "সব দেখান",
+ "No expenses found in this category.": "এই ক্যাটেগরিতে কোনো খরচ পাওয়া যায়নি।",
+ "Install Daily Khata for quick access, even without internet.": "দ্রুত ব্যবহারের জন্য Daily Khata ইনস্টল করুন, ইন্টারনেট ছাড়াও চলবে।",
+ "Install App": "অ্যাপ ইনস্টল করুন",
+ "Not now": "এখন নয়",
+ "Got it": "বুঝেছি",
+ "To install: tap the Share button, then “Add to Home Screen”.": "ইনস্টল করতে Share (শেয়ার) বোতামে ট্যাপ করুন, তারপর “Add to Home Screen” (হোম স্ক্রিনে যোগ করুন) বেছে নিন।",
+ "To install: open your browser menu and choose “Add to Home screen” or “Install app”.": "ইনস্টল করতে ব্রাউজারের মেনু খুলে “Add to Home screen” বা “Install app” বেছে নিন।"
+};
+const EN={"Unpaid debt":"Unpaid"};   // keys that need different English wording
+const t=(k,v)=>{ let x=lang==="bn"?(BN[k]!==undefined?BN[k]:k):(EN[k]!==undefined?EN[k]:k); return v?x.replace(/\{(\w+)\}/g,(_,n)=>typeof v[n]==="number"?v[n].toLocaleString(lang==="bn"?"bn-BD":"en-GB"):v[n]):x; };
+const loc=()=>lang==="bn"?"bn-BD":"en-GB";
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today = () => ymd(new Date());
+let months = {};                       // "2026-11" -> {id: expense or null}
+let debts = {};                        // id -> {type, person, paisa, date, note, at, payments:{pid:{paisa,date,note,at}}}
+let dpUi = {type:"all", status:"all", open:new Set(), busy:false};
+let income = {};                       // "2026-11" -> {id: {paisa, note, date, at} or null}
+let statusKey = "Loading your expenses…", incArmed = null;
+let settings = {currency:"৳", budget:0, loanSync:true};
+let customCats = [];                   // names added by the user; built-in categories are in CATS
+let catFilter = null;                  // null = All Categories
+let hiddenCats = [];                   // built-in categories the user deleted (their old expenses are kept)
+let catDelMode = false;
+let showDetails = false;               // expense and income details start hidden on every launch
+const allCats = () => [...CATS.filter(c=>!hiddenCats.includes(c)), ...customCats];
+let view = today().slice(0,7), cat = "Food", editing = null, ready = false, store = null, dl = null, armed = false, lastDay = today();
+
+const money = p => settings.currency + (p/100).toLocaleString(lang==="bn"?"bn-BD":"en-IN",{minimumFractionDigits:p%100?2:0,maximumFractionDigits:2});
+const parseAmount = s => {
+  s = s.replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/[,\s]/g,"");
+  if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(s)) return NaN;
+  const p = Math.round(Number(s)*100);
+  return p <= 1e11 ? p : NaN;
+};
+const all = () => Object.entries(months).flatMap(([m,items]) =>
+  Object.entries(items).filter(([,e]) => e && typeof e.date==="string" && Number.isFinite(e.paisa)).map(([id,e]) => ({...e,id,month:m})));
+const allIncome = () => Object.entries(income).flatMap(([m,items]) =>
+  Object.entries(items||{}).filter(([,e]) => e && typeof e.date==="string" && Number.isFinite(e.paisa)).map(([id,e]) => ({...e,id,month:m})));
+const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; };
+const say = (text, bad, id="msg") => { $(id).textContent=text; $(id).className="msg"+(bad?" bad":""); };
+
+function render(){
+  const list = all(), td = today(), sum = a => a.reduce((s,e)=>s+e.paisa,0);
+  const mine = list.filter(e=>e.month===view).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  const total = sum(mine);
+  const [y,m] = view.split("-").map(Number);
+  const name = new Date(y,m-1,1).toLocaleDateString(loc(),{month:"long",year:"numeric"});
+  $("monthName").textContent = name;
+  $("monthLabel").textContent = view===T0().slice(0,7) ? t("This month") : name;
+  $("incLabel").textContent = view===T0().slice(0,7) ? t("Income this month") : t("Income in {m}",{m:name});
+  labels();
+  $("status").textContent = t(statusKey);
+  $("detailsBtn").textContent = t(showDetails?"Hide details":"Show details"); $("detailsBtn").setAttribute("aria-pressed",showDetails);
+  $("detailsNote").textContent = showDetails ? "" : t("Expense and income details are hidden. Tap “Show details” to see them.");
+  $("cats").hidden = $("expCard").hidden = $("incCard").hidden = !showDetails;
+  if (!ready) return;
+  // loan money (when the Settings option is on) counts in Spent today, This month and Income this month; the budget and categories stay on ordinary expenses
+  const loanAll = settings.loanSync ? loanEntries() : [];
+  const loanToday = sum(loanAll.filter(e=>e.dir==="out"&&e.date===td)), loanMonthOut = sum(loanAll.filter(e=>e.dir==="out"&&e.month===view)), loanMonthIn = sum(loanAll.filter(e=>e.dir==="in"&&e.month===view));
+  $("todayTotal").textContent = money(sum(list.filter(e=>e.date===td))+loanToday);
+  $("monthTotal").textContent = money(total+loanMonthOut);
+  $("budgetBox").hidden = !settings.budget;
+  if (settings.budget){
+    const left = settings.budget-total;
+    $("budgetBar").style.width = Math.min(100,total/settings.budget*100)+"%";
+    $("budgetText").textContent = left>=0 ? t("{a} left of {b}",{a:money(left),b:money(settings.budget)}) : t("{a} over your {b} budget",{a:money(-left),b:money(settings.budget)});
+  }
+  const by = Object.create(null); mine.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.paisa);
+  const shown = catFilter ? mine.filter(e=>e.cat===catFilter) : mine;
+  const pick = c => { catFilter = c; render(); };
+  const row = (label, v, c, withBar) => {
+    const box=el("button","cat"), line=el("span","line");
+    box.type="button"; box.setAttribute("aria-pressed", catFilter===c); box.style.display="grid";
+    line.append(el("span",null,label), el("strong",null,money(v))); box.append(line);
+    if (withBar){ const bar=el("span","bar"), fill=el("i"); bar.style.display="block"; fill.style.width=(total?v/total*100:0)+"%"; bar.append(fill); box.append(bar); }
+    box.onclick=()=>pick(c); return box;
+  };
+  $("cats").replaceChildren(...(Object.keys(by).length ? [row(t("All Categories"),total,null,false)] : []),
+    ...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>row(t(c),v,c,true)));
+  $("fbar").hidden = !catFilter;
+  if (catFilter) $("fbarText").textContent = t("Showing: {c} · {a}",{c:t(catFilter),a:money(sum(shown))});
+  const out=[]; let day="";
+  const loans = loanAll.filter(e=>e.month===view), loanOut = loans.filter(e=>e.dir==="out"), loanIn = loans.filter(e=>e.dir==="in");
+  // ordinary expenses (editable) and loan money going out (read-only, labelled) in one date-ordered list; loan rows are not in any total
+  const rows = [...shown.map(e=>({date:e.date,at:e.at||0,e})), ...(catFilter?[]:loanOut.map(l=>({date:l.date,at:l.at,l})))].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  for (const r of rows){
+    const date=r.date;
+    if (date!==day){
+      day=date; const h=el("div","day"), ord=shown.filter(x=>x.date===day), lo=rows.filter(x=>x.l&&x.date===day).map(x=>x.l);
+      h.append(el("span",null,day===td?t("Today"):new Date(day+"T00:00").toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"})), el("span",null,ord.length||lo.length?money(sum(ord)+sum(lo)):""));
+      out.push(h);
+    }
+    if (r.l){ out.push(loanRow(r.l)); continue; }
+    const e=r.e, b=el("button","entry"), left=el("span",null,e.note||t(e.cat));
+    b.type="button"; left.append(el("small",null,t(e.cat)+" · "+t("tap to edit"))); b.append(left, el("b",null,money(e.paisa)));
+    b.onclick=()=>edit(e); out.push(b);
+  }
+  if (catFilter && mine.length && !shown.length) out.push(el("p","empty",t("No expenses found in this category.")));
+  if (!out.length) out.push(el("p","empty",t("No expenses in {m}. Use the Add expense form to record one.",{m:name})));
+  $("list").replaceChildren(...out);
+  $("loanOut").hidden = !loanOut.length;
+  if (loanOut.length) $("loanOut").textContent = t("Loan money out: {a} · from Debts & Receivables",{a:money(sum(loanOut))});
+  $("export").hidden = !(dl && list.length);
+  // income for the month being viewed
+  const inc = allIncome().filter(e=>e.month===view).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  $("incTotal").textContent = money(sum(inc)+loanMonthIn);
+  const incRows = [...inc.map(e=>({date:e.date,at:e.at||0,e})), ...loanIn.map(l=>({date:l.date,at:l.at,l}))].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  $("loanIn").hidden = !loanIn.length;
+  if (loanIn.length) $("loanIn").textContent = t("Loan money in: {a} · from Debts & Receivables",{a:money(sum(loanIn))});
+  $("incList").replaceChildren(...(incRows.length ? incRows.map(r=>{
+    if (r.l) return loanRow(r.l,"incrow loanrow");
+    const e=r.e;
+    const row=el("div","incrow"), left=el("span",null,e.note||t("Income")), b=el("button",null,t(incArmed===e.id?"Tap again to delete":"Delete"));
+    left.append(el("small",null,e.date===td?t("Today"):new Date(e.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short"})));
+    row.append(left, el("b",null,money(e.paisa)), b); b.type="button";
+    b.onclick=async()=>{
+      if(incArmed!==e.id){ incArmed=e.id; render(); return; }
+      incArmed=null;
+      try { await store.putIncome(e.month,e.id,null); say(t("Income deleted."),false,"incMsg"); } catch(err){ say(t("Could not save on this phone. Free up some space and try again."),true,"incMsg"); }
+    };
+    return row;
+  }) : [el("p","empty",t("No income in {m}.",{m:name}))]));
+  renderDp();
+}
+const T0 = () => today();
+// ---------- loan money shown in Income / Expense, kept apart from ordinary income and expenses ----------
+// Built from the debt and receivable records, so nothing is stored twice and edits stay in one place.
+//   borrow -> Loan Received (income)   repay -> Loan Repayment (expense)   lend -> Money Lent (expense)   money back -> Loan Collection (income)
+const LOAN = { received:["Loan Received","in"], repayment:["Loan Repayment","out"], lent:["Money Lent","out"], collection:["Loan Collection","in"] };
+function loanEntries(){
+  const out=[];
+  dpRecords().forEach(r=>{
+    const rv=r.type==="receivable";
+    if(/^\d{4}-\d{2}-\d{2}$/.test(r.date)) out.push({kind:rv?"lent":"received",person:r.person,paisa:r.paisa,date:r.date,note:r.note||"",at:r.at||0});
+    Object.values(r.payments||{}).forEach(p=>{ if(p && Number.isFinite(p.paisa) && p.paisa>0 && /^\d{4}-\d{2}-\d{2}$/.test(p.date||"")) out.push({kind:rv?"collection":"repayment",person:r.person,paisa:p.paisa,date:p.date,note:p.note||"",at:p.at||0}); });
+  });
+  return out.map(e=>({...e,month:e.date.slice(0,7),dir:LOAN[e.kind][1]}));
+}
+function loanRow(e,tag){
+  const row=el("div",tag||"loanrow"), left=el("span"), lab=el("span","tag",t(LOAN[e.kind][0]));
+  left.append(lab, document.createTextNode(e.person), el("small",null,(e.note?e.note+" · ":"")+new Date(e.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short"})));
+  row.append(left, el("b",null,(e.dir==="in"?"+":"−")+money(e.paisa))); return row;
+}
+// ---------- debts and receivables (kept apart from income and expenses) ----------
+const dpPaid = r => Object.values(r.payments||{}).reduce((n,p)=>n+(p && Number.isFinite(p.paisa) ? p.paisa : 0),0);
+const dpStatus = r => r.paid<=0 ? "unpaid" : r.paid>=r.paisa ? "done" : "partial";
+const dpRecords = () => Object.entries(debts).filter(([,r])=>r && (r.type==="receivable"||r.type==="debt") && Number.isFinite(r.paisa) && r.paisa>0 && typeof r.person==="string")
+  .map(([id,r])=>({...r,id,paid:dpPaid(r)}));
+const dpLabel = r => ({unpaid:r.type==="receivable"?"Unpaid":"Unpaid debt", partial:r.type==="receivable"?"Partially Received":"Partially Paid", done:r.type==="receivable"?"Fully Received":"Fully Paid"})[dpStatus(r)];
+function renderDp(){
+  const all = dpRecords(), sum = (a,f)=>a.reduce((n,r)=>n+f(r),0);
+  const rc = all.filter(r=>r.type==="receivable"), db = all.filter(r=>r.type==="debt");
+  // Outstanding balances only: original amount minus everything paid so far. Settled records add 0.
+  const cells = [["Total Debt",sum(db,r=>Math.max(0,r.paisa-r.paid))],["Total Receivable",sum(rc,r=>Math.max(0,r.paisa-r.paid))]];
+  $("dpSum").replaceChildren(...cells.map(([k,v])=>{ const d=el("div"); d.append(el("span",null,t(k)), el("b",null,money(v))); return d; }));
+  const chip = (box,list,key) => $(box).replaceChildren(...list.map(([v,label])=>{ const b=el("button",null,t(label)); b.type="button"; b.setAttribute("aria-pressed",dpUi[key]===v); b.onclick=()=>{dpUi[key]=v;renderDp();}; return b; }));
+  chip("dpType",[["all","All"],["receivable","Receivables"],["debt","Debts"]],"type");
+  chip("dpStatus",[["all","All"],["unpaid","Pending"],["partial","Partially paid"],["done","Completed"]],"status");
+  const q = $("dpSearch").value.trim().toLowerCase();
+  const list = all.filter(r=>(dpUi.type==="all"||r.type===dpUi.type) && (dpUi.status==="all"||dpStatus(r)===dpUi.status) && (!q||r.person.toLowerCase().includes(q)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  $("dpList").replaceChildren(...(list.length ? list.map(dpCard) : [el("p","empty",t("No records found."))]));
+}
+function dpCard(r){
+  const rem = Math.max(0,r.paisa-r.paid), st = dpStatus(r), rv = r.type==="receivable", box = el("div","rec"), top = el("div","top2"), left = el("div");
+  box.tabIndex = 0;
+  box.onclick = ev => { if (!ev.target.closest("button")) dpDetailDialog(r.id); };
+  box.onkeydown = ev => { if ((ev.key==="Enter"||ev.key===" ") && ev.target===box){ ev.preventDefault(); dpDetailDialog(r.id); } };
+  const h = el("h3",null,r.person); h.append(el("span","tag",t(rv?"Receivable":"Debt")));
+  left.append(h, el("small",null,new Date(r.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})));
+  top.append(left, el("span","badge "+st,t(dpLabel(r))));
+  const nums = el("div","nums");
+  [["Original",r.paisa],[rv?"Received so far":"Repaid so far",r.paid],["Remaining",rem]].forEach(([k,v])=>{ const d=el("div"); d.append(el("small",null,t(k)), el("b",null,money(v))); nums.append(d); });
+  box.append(top); if (r.note) box.append(el("div","note",r.note)); box.append(nums);
+  const row = el("div","row");
+  if (rem>0){ const b=el("button","primary",t(rv?"Receive Payment":"Make Repayment")); b.type="button"; b.onclick=()=>dpPayDialog(r.id); row.append(b); }
+  const hb = el("button",null,t(dpUi.open.has(r.id)?"Hide history":"Payment history")); hb.type="button";
+  hb.onclick=()=>{ dpUi.open.has(r.id)?dpUi.open.delete(r.id):dpUi.open.add(r.id); renderDp(); };
+  row.append(hb); box.append(row);
+  if (dpUi.open.has(r.id)){
+    const hist = el("div","hist");
+    const pays = Object.entries(r.payments||{}).filter(([,p])=>p && Number.isFinite(p.paisa)).map(([id,p])=>({...p,id})).sort((a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0));
+    if (!pays.length) hist.append(el("span",null,t("No payments yet.")));
+    let left2 = r.paisa;
+    pays.forEach(p=>{ left2 -= p.paisa; const l=el("div","hl"), a=el("span",null,new Date(p.date+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})+" · "+money(p.paisa)+(p.note?" · "+p.note:""));
+      l.append(a, el("span",null,t("Balance after")+": "+money(Math.max(0,left2)))); hist.append(l); });
+    box.append(hist);
+  }
+  return box;
+}
+function dpDialog(build){ const d=$("dpDlg"); d.replaceChildren(); build(d); if(!d.open) d.showModal(); }
+function dpAddDialog(type){
+  const rv = type==="receivable";
+  dpDialog(d=>{
+    const f=el("form"); f.noValidate=true;
+    const field=(lab,input)=>{ const w=el("div"), l=el("label",null,lab); l.htmlFor=input.id; w.append(l,input); return w; };
+    const name=el("input"); name.id="dpName"; name.maxLength=60; name.autocomplete="off";
+    const amt=el("input"); amt.id="dpAmount"; amt.inputMode="decimal"; amt.autocomplete="off"; amt.placeholder="0";
+    const date=el("input"); date.id="dpDate"; date.type="date"; date.value=today();
+    const note=el("input"); note.id="dpNote"; note.maxLength=80;
+    const err=el("p","msg bad"), save=el("button","primary",t("Save")), cancel=el("button",null,t("Cancel")), row=el("div","row");
+    save.type="submit"; cancel.type="button"; cancel.onclick=()=>d.close(); row.append(save,cancel);
+    f.append(el("h2",null,t(rv?"New receivable":"New debt")), field(t("Person's name"),name), field(t("Original amount ({c})",{c:settings.currency}),amt), field(t(rv?"Date of lending":"Date of borrowing"),date), field(t("Note (optional)"),note), err, row);
+    f.onsubmit=async ev=>{
+      ev.preventDefault(); if(dpUi.busy) return;
+      const person=name.value.trim(), paisa=parseAmount(amt.value);
+      if(!person) return err.textContent=t("Enter the person's name.");
+      if(!(paisa>0)) return err.textContent=t("Enter an amount above 0, such as 120 or 45.50.");
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return err.textContent=t("Choose a date.");
+      dpUi.busy=true; save.disabled=true;
+      try { await store.addDebt(Date.now().toString(36)+Math.random().toString(36).slice(2,7),{type,person,paisa,date:date.value,note:note.value.trim(),at:Date.now(),payments:{}}); d.close(); say(t(rv?"Receivable added.":"Debt added."),false,"dpMsg"); }
+      catch(e){ err.textContent=failText(); save.disabled=false; } finally { dpUi.busy=false; }
+    };
+    d.append(f);
+  });
+}
+const fmtDate = d => new Date(d+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"});
+function dpDetailDialog(id){
+  const r = dpRecords().find(x=>x.id===id); if(!r) return;
+  const rv = r.type==="receivable", rem = Math.max(0,r.paisa-r.paid);
+  dpDialog(d=>{
+    const head = el("h2",null,r.person); head.append(" ", el("span","tag",t(rv?"Receivable":"Debt")));
+    const nums = el("div","nums rec");
+    [["Original",r.paisa],[rv?"Received so far":"Repaid so far",r.paid],["Remaining",rem]].forEach(([k,v])=>{ const x=el("div"); x.append(el("small",null,t(k)), el("b",null,money(v))); nums.append(x); });
+    const info = el("div","hist");
+    const line = (k,v)=>{ const l=el("div","hl"); l.append(el("span",null,t(k)), el("span",null,v)); info.append(l); };
+    line("Date", fmtDate(r.date)); line("Status", t(dpLabel(r))); line("Note", r.note ? r.note : "—");
+    const pays = Object.entries(r.payments||{}).filter(([,p])=>p && Number.isFinite(p.paisa) && p.date).map(([pid,p])=>({...p,id:pid})).sort((a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0));
+    const hist = el("div","hist"); hist.append(el("strong",null,t("Payment history")));
+    if(!pays.length) hist.append(el("span",null,t("No payments yet.")));
+    pays.forEach(p=>{ const l=el("div","hl"); l.append(el("span",null,fmtDate(p.date)+" · "+money(p.paisa)+(p.note?" · "+p.note:""))); hist.append(l); });
+    const edit = el("button","primary",t("Edit")), close = el("button",null,t("Close")), row = el("div","row");
+    edit.type="button"; close.type="button"; edit.onclick=()=>dpEditDialog(id); close.onclick=()=>d.close(); row.append(edit,close);
+    d.append(head, nums, info, hist, row);
+  });
+}
+function dpEditDialog(id){
+  const r0 = dpRecords().find(x=>x.id===id); if(!r0) return;
+  let type = r0.type;
+  dpDialog(d=>{
+    const f=el("form"); f.noValidate=true;
+    const field=(lab,input)=>{ const w=el("div"), l=el("label",null,lab); l.htmlFor=input.id; w.append(l,input); return w; };
+    const tbox=el("div","chips"); tbox.setAttribute("role","group");
+    const drawType=()=>tbox.replaceChildren(...[["receivable","Receivable"],["debt","Debt"]].map(([v,lab])=>{ const b=el("button",null,t(lab)); b.type="button"; b.setAttribute("aria-pressed",type===v); b.onclick=()=>{ type=v; drawType(); hint(); }; return b; }));
+    const name=el("input"); name.id="dpEName"; name.maxLength=60; name.autocomplete="off"; name.value=r0.person;
+    const amt=el("input"); amt.id="dpEAmount"; amt.inputMode="decimal"; amt.autocomplete="off"; amt.value=r0.paisa/100;
+    const date=el("input"); date.id="dpEDate"; date.type="date"; date.value=r0.date;
+    const note=el("input"); note.id="dpENote"; note.maxLength=80; note.value=r0.note||"";
+    const hintP=el("p","muted"), err=el("p","msg bad");
+    const hint=()=>{ hintP.textContent = (type!==r0.type && r0.paid>0) ? t("Payments already recorded stay with this record and are counted for the new type.") : ""; };
+    const save=el("button","primary",t("Save changes")), cancel=el("button",null,t("Cancel")), row=el("div","row");
+    save.type="submit"; cancel.type="button"; cancel.onclick=()=>d.close(); row.append(save,cancel);
+    const tw=el("div"); tw.append(el("label",null,t("Type")), tbox);
+    drawType(); hint();
+    f.append(el("h2",null,t("Edit record")), tw, field(t("Person's name"),name), field(t("Original amount ({c})",{c:settings.currency}),amt), field(t("Date"),date), field(t("Note (optional)"),note), hintP, err, row);
+    f.onsubmit=async ev=>{
+      ev.preventDefault(); if(dpUi.busy) return;
+      const person=name.value.trim(), paisa=parseAmount(amt.value);
+      if(!person) return err.textContent=t("Enter the person's name.");
+      if(!(paisa>0)) return err.textContent=t("Enter an amount above 0, such as 120 or 45.50.");
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return err.textContent=t("Choose a date.");
+      dpUi.busy=true; save.disabled=true;
+      try { await store.updateDebt(id,{type,person,paisa,date:date.value,note:note.value.trim()}); d.close(); say(t("Changes saved."),false,"dpMsg"); }
+      catch(e){ err.textContent = e.paid!==undefined ? t("Amount cannot be less than what is already paid ({p}).",{p:money(e.paid)}) : e.message==="missing" ? t("This record no longer exists.") : failText(); save.disabled=false; }
+      finally { dpUi.busy=false; }
+    };
+    d.append(f);
+  });
+}
+function dpPayDialog(id){
+  const r0 = dpRecords().find(r=>r.id===id); if(!r0) return;
+  const rv = r0.type==="receivable", pid = Date.now().toString(36)+Math.random().toString(36).slice(2,7);   // fixed for this dialog: a repeated click can never add a second payment
+  dpDialog(d=>{
+    const form=el("form"); form.noValidate=true;
+    const amt=el("input"); amt.id="payAmount"; amt.inputMode="decimal"; amt.autocomplete="off"; amt.placeholder="0";
+    const date=el("input"); date.id="payDate"; date.type="date"; date.value=today();
+    const note=el("input"); note.id="payNote"; note.maxLength=80;
+    const field=(lab,input)=>{ const w=el("div"), l=el("label",null,lab); l.htmlFor=input.id; w.append(l,input); return w; };
+    const err=el("p","msg bad"), ok=el("button","primary",t("Confirm")), cancel=el("button",null,t("Cancel")), row=el("div","row");
+    ok.type="submit"; cancel.type="button"; cancel.onclick=()=>d.close(); row.append(ok,cancel);
+    const cur=()=>dpRecords().find(r=>r.id===id)||r0, remNow=()=>Math.max(0,cur().paisa-cur().paid);
+    form.append(el("h2",null,cur().person+" · "+t(rv?"Receive Payment":"Make Repayment")), el("p","muted",t("Remaining: {r}",{r:money(remNow())})), field(t("Payment amount ({c})",{c:settings.currency}),amt), field(t("Payment date"),date), field(t("Note (optional)"),note), err, row);
+    form.onsubmit=ev=>{
+      ev.preventDefault();
+      const paisa=parseAmount(amt.value), rem=remNow();
+      if(rem<=0) return err.textContent=t("This record is already fully settled.");
+      if(!(paisa>0)) return err.textContent=t("Enter an amount above 0, such as 120 or 45.50.");
+      if(paisa>rem) return err.textContent=t("Amount is more than the remaining balance ({r}).",{r:money(rem)});
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return err.textContent=t("Choose a date.");
+      review(paisa,date.value,note.value.trim());
+    };
+    function review(paisa,dt,nt){
+      const yes=el("button","primary",t("Yes, record")), back=el("button",null,t("Back")), rw=el("div","row"), e2=el("p","msg bad");
+      yes.type="button"; back.type="button"; rw.append(yes,back);
+      d.replaceChildren(el("h2",null,t(rv?"Record {a} received from {p}?":"Record {a} repaid to {p}?",{a:money(paisa),p:cur().person})), el("p","muted",t("Remaining after this: {r}",{r:money(Math.max(0,remNow()-paisa))})), e2, rw);
+      back.onclick=()=>{ d.replaceChildren(form); };
+      yes.onclick=async()=>{
+        if(dpUi.busy) return; dpUi.busy=true; yes.disabled=back.disabled=true;
+        try { const res=await store.addPayment(id,pid,{paisa,date:dt,note:nt,at:Date.now()}); d.close(); say(t("Payment recorded."),false,"dpMsg"); dpUi.open.add(id); renderDp(); }
+        catch(e){ e2.textContent = e.remaining!==undefined ? t("Amount is more than the remaining balance ({r}).",{r:money(e.remaining)}) : failText(); yes.disabled=back.disabled=false; }
+        finally { dpUi.busy=false; }
+      };
+    }
+    d.append(form);
+  });
+}
+$("addRecv").onclick=()=>dpAddDialog("receivable");
+$("addDebt").onclick=()=>dpAddDialog("debt");
+$("dpSearch").oninput=renderDp;
+function labels(){
+  $("formTitle").textContent = t(editing?"Edit expense":"Add expense");
+  $("save").textContent = t(editing?"Save changes":"Add expense");
+  $("del").textContent = t(armed?"Tap again to delete":"Delete");
+  $("amountLabel").textContent = t("Amount ({c})",{c:settings.currency});
+  $("incAmountLabel").textContent = t("Amount ({c})",{c:settings.currency});
+}
+function applyStatic(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(n=>n.textContent=t(n.dataset.t));
+  document.querySelectorAll("[data-tp]").forEach(n=>n.placeholder=t(n.dataset.tp));
+  document.querySelectorAll("[data-ta]").forEach(n=>n.setAttribute("aria-label",t(n.dataset.ta)));
+  $("langBtn").textContent = lang==="bn" ? "English" : "বাংলা";
+  $("langBtn").lang = lang==="bn" ? "en" : "bn";
+  $("langBtn").setAttribute("aria-label", lang==="bn" ? "Switch to English" : "বাংলায় পরিবর্তন করুন");
+  chips(); labels(); render(); renderInstall();
+}
+$("langBtn").onclick=()=>{
+  lang = lang==="bn" ? "en" : "bn";
+  try{ localStorage.setItem(LANG_KEY,lang); }catch(e){}
+  ["msg","setMsg","incMsg","dpMsg","catMsg"].forEach(id=>say("",false,id));
+  $("dpDlg").close(); $("dpDlg").replaceChildren();
+  applyStatic();
+};
+
+function chips(){
+  const list = allCats();
+  if (!editing && !list.includes(cat)) cat = list[0] || "";           // the selected category was deleted
+  if (!catDelMode && cat && !list.includes(cat)) list.push(cat);      // an old record's category stays visible while editing it
+  const add = el("button","addcat",t("+ Add category")); add.type="button"; add.setAttribute("aria-expanded",!$("catAdd").hidden);
+  add.onclick=()=>{ $("catAdd").hidden=!$("catAdd").hidden; say("",false,"catMsg"); if(!$("catAdd").hidden) $("catName").focus(); chips(); };
+  const del = el("button","delcat",t(catDelMode?"Done":"Delete category")); del.type="button"; del.setAttribute("aria-pressed",catDelMode);
+  del.onclick=()=>{ catDelMode=!catDelMode; chips(); };
+  $("chips").replaceChildren(...list.map(c=>{
+    const b=el("button",catDelMode?"dchip":null,(catDelMode?"✕ ":"")+t(c)); b.type="button";
+    if (catDelMode){ b.setAttribute("aria-label",t("Delete category")+": "+t(c)); b.onclick=()=>confirmDeleteCat(c); }
+    else { b.setAttribute("aria-pressed",c===cat); b.onclick=()=>{cat=c;chips();}; }
+    return b;
+  }), add, del);
+  if (catDelMode && !list.length) say(t("No categories left. Add one to record expenses."),false,"catMsg");
+}
+// Deleting only removes the name from the choices. Saved expenses keep their category name and stay in every list and total.
+function confirmDeleteCat(c){
+  const d=$("catDlg"); d.replaceChildren();
+  const f=el("form"), err=el("p","msg bad"), yes=el("button","primary",t("Delete")), no=el("button",null,t("Cancel")), row=el("div","row");
+  yes.type="submit"; no.type="button"; no.onclick=()=>d.close(); row.append(yes,no);
+  f.append(el("h2",null,t("Delete category")), el("p",null,t("Are you sure you want to delete this category?")), el("p",null,t(c)), el("p","msg",t("Your existing expenses in this category are kept.")), err, row);
+  f.onsubmit=async ev=>{
+    ev.preventDefault(); yes.disabled=true;
+    try { await store.deleteCategory(c); d.close(); chips(); render(); say(t("Category deleted: {c}.",{c:t(c)})); }
+    catch(e){ err.textContent=failText(); yes.disabled=false; }
+  };
+  d.append(f); d.showModal(); no.focus();
+}
+const catKey = n => n.trim().replace(/\s+/g," ").toLowerCase();
+async function addCategory(){
+  if(!ready) return;
+  const name = $("catName").value.trim().replace(/\s+/g," ");
+  if (!name) return say(t("Enter a category name."),true,"catMsg");
+  const live = CATS.filter(c=>!hiddenCats.includes(c));
+  const taken = [...allCats(), ...live.map(c=>t(c)), ...live.map(c=>BN[c]||c), ...live].some(c=>catKey(c)===catKey(name));
+  if (taken) return say(t("That category already exists."),true,"catMsg");
+  try {
+    cat = await store.addCategory(name); $("catName").value=""; $("catAdd").hidden=true; say("",false,"catMsg"); chips();
+    say(t("Category added: {c}.",{c:name}));
+  } catch(err){
+    say(err && err.message==="exists" ? t("That category already exists.") : failText(err),true,"catMsg");
+  }
+}
+$("catSave").onclick=addCategory;
+$("catCancel").onclick=()=>{ $("catAdd").hidden=true; $("catName").value=""; say("",false,"catMsg"); chips(); };
+$("catName").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); addCategory(); } else if(e.key==="Escape"){ e.preventDefault(); $("catCancel").onclick(); } };
+$("detailsBtn").onclick=()=>{ showDetails=!showDetails; render(); };
+$("fbarClear").onclick=()=>{ catFilter=null; render(); };
+function edit(e){
+  editing=e; cat=e.cat; armed=false;
+  $("amount").value=e.paisa/100; $("date").value=e.date; $("note").value=e.note||"";
+  $("cancel").hidden=$("del").hidden=false; say(""); chips(); labels();
+  $("formTitle").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function reset(){
+  editing=null; armed=false; $("amount").value=""; $("note").value=""; $("date").value=today();
+  $("cancel").hidden=$("del").hidden=true; labels(); chips();
+}
+const failText = () => t("Could not save on this phone. Free up some space and try again.");
+$("form").onsubmit = async ev => {
+  ev.preventDefault(); if(!ready) return;
+  const paisa=parseAmount($("amount").value), date=$("date").value;
+  if (!(paisa>0)) return say(t("Enter an amount above 0, such as 120 or 45.50."),true);
+  if (!cat) return say(t("Add or choose a category first."),true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return say(t("Choose a date."),true);
+  const old=editing, id=old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const item={paisa,cat,date,note:$("note").value.trim(),at:old?old.at:Date.now()}, month=date.slice(0,7);
+  view=month; reset(); say(t("Saving…")); render();
+  try {
+    await store.put(month,id,item);
+    if (old && old.month!==month) await store.put(old.month,id,null);
+    say(t(old?"Updated {a} for {c}.":"Added {a} for {c}.",{a:money(paisa),c:t(item.cat)}));
+  } catch(err){
+    $("amount").value=paisa/100; $("note").value=item.note; $("date").value=date;
+    if (old) edit({...item,id,month:old.month});
+    say(failText(err),true);
+  }
+};
+$("incForm").onsubmit = async ev => {
+  ev.preventDefault(); if(!ready) return;
+  const paisa=parseAmount($("incAmount").value);
+  if (!(paisa>0)) return say(t("Enter an amount above 0, such as 120 or 45.50."),true,"incMsg");
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7), date=today(), month=date.slice(0,7);
+  const item={paisa,note:$("incNote").value.trim(),date,at:Date.now()};
+  view=month; $("incAmount").value=""; $("incNote").value=""; say(t("Saving…"),false,"incMsg"); render();
+  try { await store.putIncome(month,id,item); say(t("Added income {a}.",{a:money(paisa)}),false,"incMsg"); }
+  catch(err){ $("incAmount").value=paisa/100; $("incNote").value=item.note; say(failText(err),true,"incMsg"); }
+};
+$("cancel").onclick=()=>{reset();say("");};
+$("del").onclick=async()=>{
+  if(!armed){armed=true;labels();return;}
+  const old=editing; reset(); say(t("Deleting…"));
+  try { await store.put(old.month,old.id,null); say(t("Expense deleted.")); } catch(err){ say(failText(err),true); }
+};
+// the loan option takes effect straight away, without pressing Save settings
+$("loanSync").onchange=async()=>{
+  if(!ready) return; const next={...settings,loanSync:$("loanSync").checked};
+  try { await store.settings(next); settings=next; say(t("Settings saved."),false,"setMsg"); render(); }
+  catch(err){ $("loanSync").checked=settings.loanSync!==false; say(failText(err),true,"setMsg"); }
+};
+$("settings").onsubmit=async ev=>{
+  ev.preventDefault(); if(!ready) return;
+  const raw=$("budget").value.trim(), budget=raw?parseAmount(raw):0;
+  if (Number.isNaN(budget)) return say(t("Enter the budget as a number, or leave it empty."),true,"setMsg");
+  const next={currency:$("currency").value.trim()||"৳",budget,loanSync:$("loanSync").checked};
+  try { await store.settings(next); settings=next; say(t("Settings saved."),false,"setMsg"); render(); }
+  catch(err){ say(failText(err),true,"setMsg"); }
+};
+function shift(n){ const [y,m]=view.split("-").map(Number); view=ymd(new Date(y,m-1+n,1)).slice(0,7); render(); }
+$("prev").onclick=()=>shift(-1); $("next").onclick=()=>shift(1);
+$("export").onclick=async()=>{
+  const q=v=>{v=String(v); if(/^[=+\-@]/.test(v))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';};
+  const rows=all().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.cat,e.note||"",e.paisa/100].map(q).join(","));
+  try { await dl.save({filename:"expenses-"+today()+".csv",data:"﻿Date,Category,Note,Amount\n"+rows.join("\n")}); }
+  catch(err){ say(t("The file was not downloaded."),true,"setMsg"); }
+};
+
+function fillSettings(){ $("currency").value=settings.currency; $("budget").value=settings.budget?settings.budget/100:""; $("loanSync").checked=settings.loanSync!==false; }
+function begin(){ ready=true; $("incSave").disabled=$("addRecv").disabled=$("addDebt").disabled=false; $("save").disabled=$("saveSet").disabled=false; chips(); render(); }
+function applySettings(s){
+  const next={currency:String(s.currency||"৳").slice(0,4),budget:Number(s.budget)||0,loanSync:s.loanSync!==false};
+  const changed=next.currency!==settings.currency||next.budget!==settings.budget||next.loanSync!==settings.loanSync;
+  settings=next; if(changed) fillSettings();
+}
+
+function deviceStore(){
+  const KEY="daily-khata";
+  const read=()=>{ const s=JSON.parse(localStorage.getItem(KEY)||"{}"); hiddenCats=Array.isArray(s.hiddenCats)?s.hiddenCats.filter(c=>CATS.includes(c)):[]; months=s.months||{}; income=s.income||{}; debts=s.debts||{}; customCats=Array.isArray(s.customCats)?s.customCats.filter(c=>typeof c==="string"&&c.trim()):[]; if(s.settings) applySettings(s.settings); };
+  // "loanSync" is saved only when switched off, so settings of people who never touch it stay exactly as they were
+  const slim=s=>{ const {loanSync,...rest}=s||{}; return loanSync===false?{...rest,loanSync:false}:rest; };
+  const write=(m,s,inc=income,d=debts,cc=customCats,hc=hiddenCats)=>localStorage.setItem(KEY,JSON.stringify({months:m,settings:slim(s),income:inc,debts:d,customCats:cc,hiddenCats:hc}));
+  store={
+    async put(month,id,item){ read(); const next={...months,[month]:{...months[month],[id]:item}}; write(next,settings); months=next; render(); },
+    async putIncome(month,id,item){ read(); const next={...income,[month]:{...income[month],[id]:item}}; write(months,settings,next); income=next; render(); },
+    async addDebt(id,rec){ read(); if(debts[id]) return; const next={...debts,[id]:rec}; write(months,settings,income,next); debts=next; render(); },
+    // Edits one record in place: same id, payments and creation time untouched, so nothing is duplicated and the history stays.
+    async updateDebt(id,f){
+      read(); const r=debts[id]; if(!r) throw new Error("missing");
+      const paid=dpPaid(r); if(f.paisa<paid){ const e=new Error("below paid"); e.paid=paid; throw e; }
+      const next={...debts,[id]:{...r,type:f.type,person:f.person,paisa:f.paisa,date:f.date,note:f.note}}; write(months,settings,income,next); debts=next; render();
+    },
+    // Re-reads the saved data first, so the balance check uses the latest figures and a payment id can only be stored once.
+    async addPayment(id,pid,p){
+      read(); const r=debts[id]; if(!r) throw new Error("missing");
+      if(r.payments && r.payments[pid]) return "duplicate";
+      const rem=r.paisa-dpPaid(r); if(!(p.paisa>0) || p.paisa>rem){ const e=new Error("exceeds"); e.remaining=Math.max(0,rem); throw e; }
+      const next={...debts,[id]:{...r,payments:{...r.payments,[pid]:p}}}; write(months,settings,income,next); debts=next; render(); return "ok";
+    },
+    async addCategory(name){
+      read();
+      if([...allCats()].some(c=>catKey(c)===catKey(name))){ throw new Error("exists"); }
+      const back=CATS.find(c=>hiddenCats.includes(c) && [c,BN[c]||c].some(x=>catKey(x)===catKey(name)));   // adding a deleted built-in brings it back
+      if(back){ const hc=hiddenCats.filter(c=>c!==back); write(months,settings,income,debts,customCats,hc); hiddenCats=hc; return back; }
+      const next=[...customCats,name]; write(months,settings,income,debts,next); customCats=next; return name;
+    },
+    async deleteCategory(name){
+      read();
+      if(CATS.includes(name)){ const hc=[...new Set([...hiddenCats,name])]; write(months,settings,income,debts,customCats,hc); hiddenCats=hc; }
+      else { const cc=customCats.filter(c=>c!==name); write(months,settings,income,debts,cc); customCats=cc; }
+    },
+    async settings(s){ read(); write(months,s); },
+    async merge(data){
+      read(); const next={...months}, nextInc={...income}, nextDebts={...debts}, nextCats=[...customCats]; let n=0, ni=0, nd=0;
+      for (const c of (Array.isArray(data.customCats)?data.customCats:[])) if(typeof c==="string" && c.trim() && c.length<=30 && !CATS.includes(c) && !nextCats.some(x=>catKey(x)===catKey(c))) nextCats.push(c.trim().replace(/\s+/g," "));
+      for (const [m,items] of Object.entries(data.income||{})){
+        if(!/^\d{4}-\d{2}$/.test(m)) continue;
+        for (const [id,e] of Object.entries(items||{})){
+          if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !e.date.startsWith(m) || !Number.isInteger(e.paisa) || e.paisa<=0) continue;
+          if(nextInc[m]?.[id]!==undefined) continue;
+          nextInc[m]={...nextInc[m],[id]:{paisa:e.paisa,note:String(e.note||"").slice(0,80),date:e.date,at:Number(e.at)||0}}; ni++;
+        }
+      }
+      for (const [id,e] of Object.entries(data.debts||{})){
+        if(!e || !(e.type==="receivable"||e.type==="debt") || typeof e.person!=="string" || !e.person.trim() || !Number.isInteger(e.paisa) || e.paisa<=0 || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+        const cur=nextDebts[id], pays={...(cur?cur.payments:{})};
+        let total=Object.values(pays).reduce((a,p)=>a+(p&&Number.isFinite(p.paisa)?p.paisa:0),0), added=0;
+        for (const [pid,p] of Object.entries(e.payments||{})){
+          if(pays[pid]!==undefined || !p || !Number.isInteger(p.paisa) || p.paisa<=0 || !/^\d{4}-\d{2}-\d{2}$/.test(p.date)) continue;
+          const base=cur?cur.paisa:e.paisa; if(total+p.paisa>base) continue;
+          pays[pid]={paisa:p.paisa,date:p.date,note:String(p.note||"").slice(0,80),at:Number(p.at)||0}; total+=p.paisa; added++;
+        }
+        if(!cur){ nextDebts[id]={type:e.type,person:e.person.trim().slice(0,60),paisa:e.paisa,date:e.date,note:String(e.note||"").slice(0,80),at:Number(e.at)||0,payments:pays}; nd++; }
+        else if(added){ nextDebts[id]={...cur,payments:pays}; }
+      }
+      for (const [m,items] of Object.entries(data.months)){
+        if(!/^\d{4}-\d{2}$/.test(m)) continue;
+        for (const [id,e] of Object.entries(items||{})){
+          if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !e.date.startsWith(m) || !Number.isInteger(e.paisa) || e.paisa<=0 || typeof e.cat!=="string" || !e.cat.trim() || e.cat.length>30) continue;
+          if(next[m]?.[id]!==undefined) continue;   // keep what is already on this phone, including deletions
+          next[m]={...next[m],[id]:{paisa:e.paisa,cat:e.cat,date:e.date,note:String(e.note||"").slice(0,80),at:Number(e.at)||0}}; n++;
+        }
+      }
+      const s=data.settings && !localStorage.getItem(KEY) ? data.settings : null;
+      if(s) applySettings(s);
+      const nextHidden = !localStorage.getItem(KEY) && Array.isArray(data.hiddenCats) ? data.hiddenCats.filter(c=>CATS.includes(c)) : hiddenCats;
+      write(next,settings,nextInc,nextDebts,nextCats,nextHidden); months=next; income=nextInc; debts=nextDebts; customCats=nextCats; hiddenCats=nextHidden; chips(); render(); return [n,ni,nd];
+    }
+  };
+  try { read(); }
+  catch(e){ statusKey="Saved records could not be read. Check that your browser allows site storage, then reopen the app."; render(); return; }
+  statusKey="Saved on this phone. Download a backup now and then.";
+  $("backup").disabled=$("restore").disabled=false;
+  navigator.storage?.persist?.().catch(()=>{});
+  begin();
+}
+function saveFile(filename,data,type){
+  const a=el("a"); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=filename;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+dl={async save({filename,data}){ saveFile(filename,data,"text/csv;charset=utf-8"); }};
+$("backup").onclick=()=>saveFile("daily-khata-backup-"+today()+".json",JSON.stringify({months,settings,income,debts,customCats,hiddenCats}),"application/json");
+$("restore").onclick=()=>$("file").click();
+$("file").onchange=async()=>{
+  const f=$("file").files[0]; $("file").value=""; if(!f) return;
+  let data;
+  try { data=JSON.parse(await f.text()); if(!data || typeof data.months!=="object" || !data.months) throw 0; }
+  catch(e){ return say(t("That file is not a Daily Khata backup."),true,"setMsg"); }
+  try { const [n,i,d]=await store.merge(data); fillSettings();
+    say(i ? (n ? t("Restored {n} expenses and {i} income entries.",{n:n,i:i}) : t("Restored {i} income entries.",{i:i})) : t(n===1?"Restored {n} expense.":"Restored {n} expenses.",{n:n}),false,"setMsg");
+    if (d) $("setMsg").textContent += " " + t("{d} debt and receivable records restored.",{d:d}); }
+  catch(e){ say(failText(e),true,"setMsg"); }
+};
+// ---- install: native prompt where the browser supports it, simple instructions elsewhere; never forced ----
+const INST_NO="daily-khata-install-no", INST_DONE="daily-khata-installed", WEEK=7*864e5;
+const lsGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet=k=>{ try{ localStorage.setItem(k,String(Date.now())); }catch(e){} };
+const standalone=()=>matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone===true;
+const ua=navigator.userAgent, isIOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const isChromium=/Chrome\/|Chromium\/|CriOS|SamsungBrowser|EdgA?\//.test(ua) && !isIOS;
+let prompt_=null, instMode=null;   // instMode: "native" | "ios" | "generic"
+const snoozed=()=>{ const v=Number(lsGet(INST_NO)); return v && Date.now()-v<WEEK; };
+function showInstall(mode){
+  if(standalone() || lsGet(INST_DONE) || snoozed()) return;
+  instMode=mode; renderInstall();
+}
+function renderInstall(){
+  const bar=$("installBar");
+  if(!instMode){ bar.hidden=true; return; }
+  bar.hidden=false;
+  $("installGo").hidden = instMode!=="native";
+  $("installGo").textContent = t("Install App");
+  $("installNo").textContent = t(instMode==="native" ? "Not now" : "Got it");
+  $("installText").textContent = t(instMode==="native" ? "Install Daily Khata for quick access, even without internet."
+    : instMode==="ios" ? "To install: tap the Share button, then “Add to Home Screen”."
+    : "To install: open your browser menu and choose “Add to Home screen” or “Install app”.");
+}
+function hideInstall(snooze){ instMode=null; if(snooze) lsSet(INST_NO); renderInstall(); $("install").hidden=true; }
+async function runInstall(){
+  const p=prompt_; if(!p) return; prompt_=null; $("install").hidden=true; $("installBar").hidden=true;
+  try { await p.prompt(); const c=await p.userChoice; if(c && c.outcome==="accepted"){ lsSet(INST_DONE); instMode=null; } else hideInstall(true); }
+  catch(e){ hideInstall(false); }
+}
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); prompt_=e; if(!standalone()){ $("install").hidden=false; showInstall("native"); } });
+addEventListener("appinstalled",()=>{ lsSet(INST_DONE); prompt_=null; hideInstall(false); });
+$("install").onclick=runInstall; $("installGo").onclick=runInstall;
+$("installNo").onclick=()=>hideInstall(true);
+// No native prompt arrives on iPhone/iPad or in browsers that do not support it, so show instructions after a short wait.
+// Chromium browsers that send no prompt are left alone: the app is usually installed already.
+setTimeout(()=>{ if(prompt_ || instMode) return; if(isIOS) showInstall("ios"); else if(!isChromium && /Android|Mobile/.test(ua)) showInstall("generic"); }, 3000);
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+addEventListener("storage",()=>{ if(ready) location.reload(); });
+
+reset(); applyStatic(); fillSettings(); deviceStore();
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden || today()===lastDay) return;
+  if(!editing && $("date").value===lastDay) $("date").value=today();
+  lastDay=today(); render();
+});
+})();
+</script>
+</body>
+</html>
